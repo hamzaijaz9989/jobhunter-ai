@@ -53,6 +53,9 @@ def recipients_in_vacancy(job: Job) -> list[str]:
 def suggest(job: Job) -> dict[str, Any]:
     """Recommend how to apply. You can always choose another channel."""
     url = job.apply_url or job.url
+    if _on_job_board(url):  # Himalayas / Remotive pages: you click through to the employer yourself
+        return {"method": "marketplace_manual", "target_url": job.url or url, "recipients": recipients_in_vacancy(job),
+                "marketplace": None}
     mk = marketplace_for_url(url)
     mails = recipients_in_vacancy(job)
     if job.apply_url and not marketplace_for_url(job.apply_url):
@@ -64,10 +67,21 @@ def suggest(job: Job) -> dict[str, Any]:
     return {"method": "employer_form" if url else "manual", "target_url": url, "recipients": [], "marketplace": None}
 
 
+JOB_BOARDS = ("himalayas.app", "remotive.com")
+
+
+def _on_job_board(url: str | None) -> bool:
+    host = (re.match(r"^https?://([^/?#]+)", url or "") or [None, ""])[1].lower()
+    return any(host == d or host.endswith("." + d) for d in JOB_BOARDS)
+
+
 def check_target(method: str, url: str | None) -> None:
     if method == "employer_form":
         if not url or not re.match(r"^https?://", url):
             raise ValueError("an employer application form needs its web address (https://…)")
+        if _on_job_board(url):
+            raise ValueError(f"{url.split('/')[2]} is a job board, not the employer's form. Open it, click Apply, and "
+                             "use the employer's form address - or apply there yourself.")
         mk = marketplace_for_url(url)
         if mk:
             raise ValueError(f"{url.split('/')[2]} is a job marketplace ({mk}). JobHunter does not automate "

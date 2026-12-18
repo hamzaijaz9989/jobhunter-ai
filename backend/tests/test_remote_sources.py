@@ -70,3 +70,16 @@ def test_long_country_lists_are_shortened():
     from app.services.sources.remote import _where
     assert _where([]) == "Remote (worldwide)" and _where(["Pakistan"]) == "Remote (Pakistan)"
     assert _where(["India", "Pakistan", "Nepal", "Bhutan", "Fiji"]) == "Remote (5 countries incl. Pakistan)"
+
+
+def test_job_board_links_are_not_automated():
+    from types import SimpleNamespace
+
+    import pytest
+
+    from app.services import applications as A
+    job = SimpleNamespace(apply_url="https://himalayas.app/companies/x/jobs/y?utm_source=api",
+                          url="https://himalayas.app/companies/x/jobs/y", description="", title="t", company="c")
+    assert A.suggest(job)["method"] == "marketplace_manual"
+    with pytest.raises(ValueError, match="job board"):
+        A.check_target("employer_form", "https://remotive.com/remote-jobs/sales/x-1")
