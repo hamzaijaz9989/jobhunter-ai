@@ -194,7 +194,7 @@ The browser runs on its own thread (Playwright sync API) with a persistent profi
 | reasoning | `anthropic:claude-sonnet-5-5` | tailoring, matching rationale |
 | extraction | `anthropic:claude-haiku-5-5` | document → structured facts |
 | classification | `ollama:qwen2.5:3b` | cheap labels (email type, etc.) |
-| fallbacks | `gemini:gemini-2.5-flash`, `ollama:qwen2.5:3b` | tried in order |
+| fallbacks | `gemini:gemini-3.8-flash`, `ollama:qwen2.5:3b` | tried in order |
 
 Providers without credentials or reachability are skipped. If all fail, callers degrade
 visibly (never fabricate). Extraction never uses the small local model.

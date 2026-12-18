@@ -50,7 +50,7 @@ class Settings(BaseSettings):
     model_reasoning: str = "anthropic:claude-sonnet-5-5"
     model_extraction: str = "anthropic:claude-haiku-5-5"
     model_classification: str = "ollama:qwen2.5:3b"
-    model_fallbacks: list[str] = ["gemini:gemini-2.5-flash", "ollama:qwen2.5:3b"]
+    model_fallbacks: list[str] = ["gemini:gemini-3.8-flash", "ollama:qwen2.5:3b"]
 
     # Browser automation (Phase 6): your installed Edge/Chrome, separate JobHunter profile in data/
     browser_channel: str = "chrome"  # chrome | msedge (your installed browser)

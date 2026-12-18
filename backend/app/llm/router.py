@@ -66,6 +66,9 @@ def _anthropic(model: str, system: str, prompt: str, max_tokens: int) -> str:
     return "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
 
 
+GEMINI_THINKING_ROOM = 16384
+
+
 def _gemini(model: str, system: str, prompt: str, max_tokens: int) -> str:
     key = secrets().get("gemini_api_key")
     if not key:
@@ -74,10 +77,17 @@ def _gemini(model: str, system: str, prompt: str, max_tokens: int) -> str:
     from google.genai import types
 
     client = genai.Client(api_key=key)
+    # Gemini "thinking" models count their reasoning against max_output_tokens: leave room for it,
+    # otherwise long tasks (cover letters, CVs) come back empty.
     r = client.models.generate_content(
         model=model, contents=prompt,
-        config=types.GenerateContentConfig(system_instruction=system, max_output_tokens=max_tokens))
-    return r.text or ""
+        config=types.GenerateContentConfig(system_instruction=system,
+                                           max_output_tokens=min(max_tokens + GEMINI_THINKING_ROOM, 65536)))
+    text = r.text or ""
+    if not text.strip():
+        reason = r.candidates[0].finish_reason if r.candidates else "no candidates"
+        raise LLMUnavailable(f"empty response ({reason})")
+    return text
 
 
 def _ollama(model: str, system: str, prompt: str, max_tokens: int) -> str:
