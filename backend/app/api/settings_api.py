@@ -65,6 +65,7 @@ def set_models(body: Routing, db: Session = Depends(get_db)):
     row.value = {**(row.value or {}), **vals}
     db.merge(row)
     audit("user", "settings.models", None, vals, db=db)
+    db.commit()  # provider_status() reads routing in its own session
     return provider_status()
 
 
