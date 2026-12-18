@@ -135,10 +135,11 @@ function Prep({ aid }: { aid: number }) {
 
 export default function Interviews() {
   const [params, setParams] = useSearchParams()
-  const { data } = usePoll(() => api.get<Item[]>('/api/interviews'), 15000)
+  const { data: page } = usePoll(() => api.get<{ items: Item[]; waiting: number }>('/api/interviews'), 15000)
+  const data = page?.items
   const sel = Number(params.get('app')) || null
   const active = (data ?? []).filter(x => x.eligible)
-  const waiting = (data ?? []).filter(x => !x.eligible)
+  const waiting = page?.waiting ?? 0
   useEffect(() => { if (!sel && active.length) setParams({ app: String(active[0].application_id) }, { replace: true }) }, [sel, active.length]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="stack">
@@ -150,7 +151,7 @@ export default function Interviews() {
             <td><div style={{ fontWeight: 560 }}>{x.title}</div><div className="faint" style={{ fontSize: 12 }}>{x.company} · {x.status.replace(/_/g, ' ')}{x.interview_at && ` · ${fmtTime(x.interview_at)}`}</div></td>
             <td>{x.prep ? <span className="pill ok">{x.prep.questions} questions</span> : <span className="pill">not prepared</span>}</td></tr>)}</tbody></table>
           {active.length === 0 && <div className="empty">No application has received a response yet — preparation stays inactive until one does.</div>}
-          {waiting.length > 0 && <div className="card-pad faint" style={{ fontSize: 12 }}>{waiting.length} submitted application(s) still waiting for a response.</div>}
+          {waiting > 0 && <div className="card-pad faint" style={{ fontSize: 12 }}>{waiting} submitted application(s) still waiting for a response.</div>}
         </div>
         <div>{sel ? <Prep key={sel} aid={sel} /> : <div className="card empty">Select an application.</div>}</div>
       </div>

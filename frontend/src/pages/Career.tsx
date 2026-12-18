@@ -25,7 +25,7 @@ const PRIO: Record<string, string> = { high: 'warn', medium: 'brand', low: '' }
 export default function Career() {
   const toast = useToast()
   const [days, setDays] = useState(60)
-  const { data, reload } = usePoll(() => api.get<Data>(`/api/career?days=${days}`), 15000, [days])
+  const { data, reload } = usePoll(() => api.get<Data>(`/api/career?days=${days}`), 0, [days])
   if (!data) return <div className="card empty">Loading…</div>
   const ev = data.evidence
   const recs = data.advice?.recommendations?.length ? data.advice.recommendations : data.baseline

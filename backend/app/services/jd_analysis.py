@@ -8,6 +8,7 @@ returns literally occurs in the job description.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Any
 
 from app.services.profile import norm
@@ -59,6 +60,7 @@ def detect_language(text: str) -> str:
     return "de" if de > en else "en"
 
 
+@lru_cache(maxsize=4096)
 def _term_regex(term: str) -> re.Pattern:
     return re.compile(r"(?<![A-Za-z0-9+#.])" + re.escape(term) + r"(?![A-Za-z0-9+#])", re.I)
 
@@ -66,8 +68,11 @@ def _term_regex(term: str) -> re.Pattern:
 def find_terms(text: str, terms: list[str]) -> list[str]:
     """Terms (canonical form) that literally occur in text."""
     found, seen = [], set()
+    low = text.lower()
     for t in terms:
         if len(t) == 1 and t not in ("C", "R"):
+            continue
+        if len(t) > 1 and t.lower() not in low:  # cheap pre-check: the boundary regex below can only match then
             continue
         if len(t) == 1:  # single letters only as a clear token, e.g. "C," or " R "
             if not re.search(r"(?<![\w.+#-])" + re.escape(t) + r"(?=[\s,;/)]|$)(?!\+|#)", text):

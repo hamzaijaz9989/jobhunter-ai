@@ -259,10 +259,14 @@ class ReplySendAgent(Agent):
             d.status, d.sent_at, d.error = "sent", utcnow(), None
             d.gmail_draft_id, d.gmail_message_id = draft_id, sent.get("id")
             m.handled = True
-            s.add(EmailMessage(gmail_id=sent.get("id"), thread_id=sent.get("threadId") or thread_id, direction="out",
-                               from_addr=G.connected().get("email"), to_addr=to, subject=subject, body_text=body,
-                               sent_at=utcnow(), classification="reply", application_id=d.application_id,
-                               company_id=m.company_id, handled=True))
+            from sqlalchemy import select as _select
+            out = s.scalar(_select(EmailMessage).where(EmailMessage.gmail_id == sent.get("id"))) if sent.get("id") else None
+            if not out:  # an inbox sync may already have stored the sent message
+                out = EmailMessage(gmail_id=sent.get("id"))
+                s.add(out)
+            out.thread_id, out.direction, out.from_addr = sent.get("threadId") or thread_id, "out", G.connected().get("email")
+            out.to_addr, out.subject, out.body_text, out.sent_at = to, subject, body, utcnow()
+            out.classification, out.application_id, out.company_id, out.handled = "reply", d.application_id, m.company_id, True
             if d.application_id:
                 event(s, s.get(Application, d.application_id), "email", f"Reply sent to {to}: {subject}", "agent",
                       {"reply_id": d.id, "gmail_id": sent.get("id")})

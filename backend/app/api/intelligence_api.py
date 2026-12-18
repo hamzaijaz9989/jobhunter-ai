@@ -62,11 +62,15 @@ def _prep(p: InterviewPrep, db: Session) -> dict[str, Any]:
 @router.get("/interviews")
 def interviews(db: Session = Depends(get_db)):
     """Applications with a response (prep available) and the rest (prep stays inactive)."""
-    out = []
+    from app.services.analytics import _status_events
+    out, waiting = [], 0
+    evs = _status_events(db)
     for a in db.scalars(select(Application).order_by(Application.updated_at.desc())):
-        ok, why = IP.eligible(db, a)
-        if not ok and a.status not in ("submitted",):
+        ok = bool(AN.reached(db, a, evs.get(a.id, [])) & IP.ELIGIBLE)
+        if not ok:
+            waiting += a.status == "submitted"
             continue
+        why = None
         job = db.get(Job, a.job_id)
         latest = db.scalar(select(InterviewPrep).where(InterviewPrep.application_id == a.id).order_by(InterviewPrep.id.desc()))
         out.append({"application_id": a.id, "title": job.title, "company": job.company, "status": a.status,
@@ -74,7 +78,7 @@ def interviews(db: Session = Depends(get_db)):
                     "prep": latest and {"id": latest.id, "version": latest.version, "created_at": latest.created_at,
                                         "generation_method": latest.generation_method,
                                         "questions": len(latest.content.get("questions", []))}})
-    return out
+    return {"items": out, "waiting": waiting}
 
 
 @router.get("/interviews/{aid}")
@@ -135,7 +139,7 @@ def mock_answer(aid: int, body: MockReq, db: Session = Depends(get_db)):
 @router.get("/career")
 def career(days: int = 60, db: Session = Depends(get_db)):
     vp = verified_profile(db)
-    ev = C.evidence(db, vp, max(7, min(days, 365)))
+    ev = C.evidence_cached(db, vp, max(7, min(days, 365)))
     st = db.get(Setting, "career_advice")
     return {"evidence": ev, "baseline": C.baseline_recommendations(ev), "advice": st.value if st else None}
 

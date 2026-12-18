@@ -398,10 +398,13 @@ class ApplicationAgent(Agent):
             a.gmail_draft_id, a.gmail_message_id, a.submitted_at = did, sent.get("id"), utcnow()
             a.submission_evidence = {"type": "gmail_sent", "message_id": sent.get("id"), "thread_id": sent.get("threadId"),
                                      "labels": sent.get("labelIds", [])}
-            s.add(EmailMessage(gmail_id=sent.get("id"), thread_id=sent.get("threadId"), direction="out",
-                               from_addr=G.connected().get("email"), to_addr=a.recipient, subject=a.email_subject,
-                               body_text=a.email_body, sent_at=utcnow(), classification="application",
-                               application_id=a.id, company_id=a.company_id, handled=True))
+            out = s.scalar(select(EmailMessage).where(EmailMessage.gmail_id == sent.get("id"))) if sent.get("id") else None
+            if not out:  # an inbox sync may already have stored the sent message
+                out = EmailMessage(gmail_id=sent.get("id"))
+                s.add(out)
+            out.thread_id, out.direction, out.from_addr = sent.get("threadId"), "out", G.connected().get("email")
+            out.to_addr, out.subject, out.body_text, out.sent_at = a.recipient, a.email_subject, a.email_body, utcnow()
+            out.classification, out.application_id, out.company_id, out.handled = "application", a.id, a.company_id, True
             to = a.recipient
             A.mark(s, a, "submitted", f"e-mail sent to {to} (Gmail id {sent.get('id')})")
             audit("agent:application", "application.email_sent", f"application:{app_id}",

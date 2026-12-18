@@ -10,7 +10,9 @@ def test_backup_contains_data_but_no_secrets(client, tmp_path):
     data = get_settings().data_dir
     (data / "uploads").mkdir(exist_ok=True)
     (data / "uploads" / "cv-test.txt").write_text("hello", encoding="utf-8")
-    (data / "secrets.bin").write_bytes(b"encrypted")
+    (data / "browser-profile").mkdir(exist_ok=True)
+    (data / "browser-profile" / "Cookies").write_bytes(b"sign-in")  # must never be backed up
+    assert (data / "api_token.txt").exists()
     r = client.post("/api/system/backup").json()
     assert r["files"] >= 2
     lst = client.get("/api/system/backups").json()

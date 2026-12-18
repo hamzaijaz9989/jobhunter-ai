@@ -27,7 +27,7 @@ def _connect(client):
     assert client.get("/api/gmail/oauth/callback", params={"state": q["state"][0], "code": "good-code"}).status_code == 200
 
 
-def _mail(sender="anna.weber@nordwind-logistik.de", gid="in1") -> tuple[int, int]:
+def _mail(sender="anna.weber@nordwind-logistik.de", gid="rep-in1") -> tuple[int, int]:
     with session_scope() as s:
         j = Job(title="Backend Developer", company="Nordwind Logistik GmbH", description=JD, source="manual",
                 language="en", status="saved")
@@ -64,7 +64,7 @@ def test_reply_needs_your_input_approval_and_is_sent_once_in_thread(client, vp, 
     assert client.post(f"/api/replies/{d['id']}/approve").json()["detail"] == "Gmail is not connected"
 
     _connect(client)
-    google.inbox = {"in1": (RAW, "t1")}
+    google.inbox = {"rep-in1": (RAW, "t1")}
     client.post("/api/system/start")
     ok = client.post(f"/api/replies/{d['id']}/approve").json()
     assert ok["approved"]
@@ -77,7 +77,8 @@ def test_reply_needs_your_input_approval_and_is_sent_once_in_thread(client, vp, 
     assert "Tuesday or Wednesday" in mime.get_body(("plain",)).get_content()
     with session_scope() as s:
         assert s.get(EmailMessage, mid).handled
-        out = s.query(EmailMessage).filter_by(direction="out", classification="reply").one()
+        out = s.query(EmailMessage).filter_by(gmail_id="m-sent").one()
+        assert out.classification == "reply" and out.direction == "out"
         assert out.to_addr == "anna.weber@nordwind-logistik.de" and out.application_id == aid
     assert client.put(f"/api/replies/{d['id']}", json={"body": "changed"}).status_code == 409
     assert client.post(f"/api/replies/{d['id']}/approve").status_code == 409

@@ -60,6 +60,31 @@ def relevant_jobs(db: Session, days: int = 60, min_score: int = 40) -> list[Job]
     return list(db.scalars(q))
 
 
+_CACHE: dict[tuple, tuple[float, dict[str, Any]]] = {}
+
+
+def evidence_cached(db: Session, vp: dict[str, list[dict]], days: int = 60) -> dict[str, Any]:
+    """evidence(), recomputed only when the relevant vacancies, your profile or your rejections change."""
+    import hashlib
+    import time
+    from sqlalchemy import func
+    since = utcnow() - timedelta(days=days)
+    agg = db.execute(select(func.count(Job.id), func.max(Job.id), func.sum(Job.match_score),
+                            func.sum(func.length(Job.description)))
+                     .where(Job.status.in_(["active", "saved", "expired"]), Job.created_at >= since,
+                            Job.match_score >= 40)).one()
+    rej = db.execute(select(func.count(Application.id), func.max(Application.id)).where(Application.status == "rejected")).one()
+    key = (days, tuple(agg), tuple(rej), utcnow().date().isoformat(),
+           hashlib.sha256(json.dumps(vp, sort_keys=True, default=str).encode()).hexdigest())
+    hit = _CACHE.get(key)
+    if hit and time.monotonic() - hit[0] < 1800:
+        return hit[1]
+    ev = evidence(db, vp, days)
+    _CACHE.clear()
+    _CACHE[key] = (time.monotonic(), ev)
+    return ev
+
+
 def evidence(db: Session, vp: dict[str, list[dict]], days: int = 60) -> dict[str, Any]:
     jobs = relevant_jobs(db, days)
     have = _profile_terms(vp)
@@ -181,7 +206,8 @@ def advice(ev: dict[str, Any], vp: dict[str, list[dict]]) -> tuple[list[dict[str
     keys = {m["key"] for m in ev["missing_skills"] + ev["matched_skills"]} | {c["key"] for c in ev["certifications"]} \
         | {lang["key"] for lang in ev["languages"]} | {m["key"] for m in ev["rejection_feedback"]["missing_requirements"]} \
         | {"experience:years"}
-    compact = {k: ev[k] for k in ("jobs_analysed", "missing_skills", "matched_skills", "experience", "certifications",
+    import copy
+    compact = {k: copy.deepcopy(ev[k]) for k in ("jobs_analysed", "missing_skills", "matched_skills", "experience", "certifications",
                                   "languages", "rejection_feedback")}
     for m in compact["missing_skills"] + compact["matched_skills"]:
         m.pop("examples", None)

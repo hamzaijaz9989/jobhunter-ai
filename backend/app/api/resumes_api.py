@@ -70,9 +70,11 @@ def list_resumes(db: Session = Depends(get_db), job_id: int | None = None, statu
         q = q.where(Resume.job_id == job_id)
     if status:
         q = q.where(Resume.status == status)
-    jobs = {j.id: j for j in db.scalars(select(Job))}
+    rs = list(db.scalars(q))
+    ids = {r.job_id for r in rs if r.job_id}
+    jobs = {j.id: j for j in db.scalars(select(Job).where(Job.id.in_(ids)))} if ids else {}
     out = []
-    for r in db.scalars(q):
+    for r in rs:
         d = _resume(r)
         j = jobs.get(r.job_id) if r.job_id else None
         d["job"] = {"title": j.title, "company": j.company} if j else None

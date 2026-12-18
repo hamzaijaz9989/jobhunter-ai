@@ -13,7 +13,7 @@ from datetime import datetime
 from statistics import median
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db import utcnow
@@ -47,12 +47,22 @@ def industry_of(job: Job, company: Company | None) -> str:
     return "Other / unclear"
 
 
-def reached(db: Session, app: Application) -> set[str]:
+def _status_events(db: Session, app_ids: list[int] | None = None) -> dict[int, list[tuple[datetime, str]]]:
+    q = select(ApplicationEvent.application_id, ApplicationEvent.ts, ApplicationEvent.message) \
+        .where(ApplicationEvent.kind == "status").order_by(ApplicationEvent.id)
+    if app_ids is not None:
+        q = q.where(ApplicationEvent.application_id.in_(app_ids))
+    out: dict[int, list[tuple[datetime, str]]] = defaultdict(list)
+    for aid, ts, msg in db.execute(q):
+        out[aid].append((ts, msg or ""))
+    return out
+
+
+def reached(db: Session, app: Application, events: list[tuple[datetime, str]] | None = None) -> set[str]:
     """Every status this application has ever had."""
     out = {app.status}
-    for (msg,) in db.execute(select(ApplicationEvent.message).where(ApplicationEvent.application_id == app.id,
-                                                                    ApplicationEvent.kind == "status")):
-        out.update(_STEP.findall(msg or ""))
+    for _, msg in (events if events is not None else _status_events(db, [app.id]).get(app.id, [])):
+        out.update(_STEP.findall(msg))
     return out
 
 
@@ -60,23 +70,31 @@ def _days(a: datetime | None, b: datetime | None) -> float | None:
     return round((b - a).total_seconds() / 86400, 1) if a and b and b >= a else None
 
 
-def first_response_at(db: Session, app: Application) -> datetime | None:
-    mail = db.scalar(select(EmailMessage.sent_at).where(EmailMessage.application_id == app.id,
-                                                        EmailMessage.direction == "in",
-                                                        EmailMessage.classification.in_(
-                                                            ["interview", "rejection", "documents_request", "recruiter"]))
-                     .order_by(EmailMessage.sent_at))
+def _first_mail(db: Session) -> dict[int, datetime]:
+    out: dict[int, datetime] = {}
+    for aid, ts in db.execute(select(EmailMessage.application_id, func.min(EmailMessage.sent_at)).where(
+            EmailMessage.application_id.isnot(None), EmailMessage.direction == "in",
+            EmailMessage.classification.in_(["interview", "rejection", "documents_request", "recruiter"]))
+            .group_by(EmailMessage.application_id)):
+        out[aid] = ts
+    return out
+
+
+def first_response_at(db: Session, app: Application, events: list[tuple[datetime, str]] | None = None,
+                      mail: datetime | None = None, mail_known: bool = False) -> datetime | None:
+    if not mail_known:
+        mail = _first_mail(db).get(app.id)
     ev = None
-    for ts, msg in db.execute(select(ApplicationEvent.ts, ApplicationEvent.message).where(
-            ApplicationEvent.application_id == app.id, ApplicationEvent.kind == "status").order_by(ApplicationEvent.id)):
-        if set(_STEP.findall(msg or "")) & RESPONSE:
+    for ts, msg in (events if events is not None else _status_events(db, [app.id]).get(app.id, [])):
+        if set(_STEP.findall(msg)) & RESPONSE:
             ev = ts
             break
     cands = [x for x in (mail, ev) if x and (not app.submitted_at or x >= app.submitted_at)]
     return min(cands) if cands else None
 
 
-def _facts(db: Session, app: Application, profiles: dict[int, str]) -> dict[str, Any]:
+def _facts(db: Session, app: Application, profiles: dict[int, str], events: list | None = None,
+           mails: dict[int, datetime] | None = None) -> dict[str, Any]:
     from app.services.crm import marketplace_of
     job = db.get(Job, app.job_id)
     comp = db.get(Company, app.company_id or job.company_id) if (app.company_id or job.company_id) else None
@@ -93,8 +111,8 @@ def _facts(db: Session, app: Application, profiles: dict[int, str]) -> dict[str,
               else "15+ days after posting")
     ms = job.match_score
     match = "unknown" if ms is None else f"{min(ms // 10 * 10, 90)}+" if ms >= 90 else f"{ms // 10 * 10}-{ms // 10 * 10 + 9}"
-    st = reached(db, app)
-    first = first_response_at(db, app)
+    st = reached(db, app, events)
+    first = first_response_at(db, app, events, (mails or {}).get(app.id), mails is not None)
     return {
         "id": app.id, "company": job.company, "title": job.title,
         "dims": {"resume_version": resume, "cover_letter": cover, "method": app.method.replace("_", " "),
@@ -164,7 +182,8 @@ def report(db: Session) -> dict[str, Any]:
     apps = list(db.scalars(select(Application).where(Application.submitted_at.isnot(None))))
     apps += [a for a in db.scalars(select(Application).where(Application.submitted_at.is_(None),
                                                              Application.status.in_(SENT)))]
-    facts = [_facts(db, a, profiles) for a in apps]
+    evs, mails = _status_events(db), _first_mail(db)
+    facts = [_facts(db, a, profiles, evs.get(a.id, []), mails) for a in apps]
     n = len(facts)
     resp, itv = sum(f["responded"] for f in facts), sum(f["interview"] for f in facts)
     days = [f["days_to_response"] for f in facts if f["days_to_response"] is not None]
