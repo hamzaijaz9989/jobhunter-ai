@@ -1,0 +1,132 @@
+# Implementation Status
+
+_Last updated: 2026-12-18 — end of Phase 5 (Company Intelligence)._
+
+Legend: ✅ done & tested · 🟡 partial · ⬜ not started
+
+## Phase 1 — Foundation ✅
+
+| Item | Status | Evidence |
+|---|---|---|
+| Environment audit | ✅ | n8n `n8n_private` @127.0.0.1:5679 healthy; Ollama `qwen2.5:3b`; Python 3.12; Docker; Node.js installed (was missing) |
+| Independent project, Git, `.gitignore` for personal data | ✅ | `Job Hunter/` only; n8n folder/volumes untouched |
+| FastAPI backend, OpenAPI docs | ✅ | `/docs` |
+| SQLite + SQLAlchemy + Alembic migrations | ✅ | `migrations/versions/0001_*` applied at startup |
+| Orchestrator + durable task queue | ✅ | `test_lifecycle.py` |
+| START/STOP (graceful, checkpoints, crash recovery, idempotency) | ✅ | `test_lifecycle.py` (7 tests) + launcher E2E |
+| Control Center launcher + Desktop shortcut, no autostart | ✅ | Headless E2E: spawn → START → STOP → shutdown |
+| Logs: JSONL file, activity feed, audit trail, notifications | ✅ | UI + tests |
+| System health (DB, n8n, Ollama, model keys) | ✅ | UI + launcher |
+| React dashboard: all 15 sections; unbuilt ones explicitly "Not yet implemented" | ✅ | Browser check |
+| Security: loopback, host check, session auth, DPAPI secrets, redaction, rate limit | ✅ | `test_security.py` (6 tests) |
+| Model router (Claude / Gemini / OpenAI / Ollama, fallback) | 🟡 | Routing + fallback logic built; **not yet tested against live APIs (no keys configured)** |
+
+## Phase 2 — Professional Intelligence 🟡
+
+| Item | Status | Evidence |
+|---|---|---|
+| Upload with validation (PDF/DOCX/TXT/MD) & SHA-256 dedupe | ✅ | `test_profile.py` |
+| Text extraction (pypdf, python-docx) | ✅ | DOCX/TXT tested; PDF path implemented, scanned PDFs flagged (no OCR) |
+| LLM structured extraction | 🟡 | Implemented; **needs an API key to exercise** |
+| Heuristic fallback extraction | ✅ | tested, flagged low-confidence |
+| Grounding check (anti-fabrication) | ✅ | tested |
+| Consolidation: duplicates, conflicts, missing info | ✅ | tested |
+| Verification UI (verify / edit / reject / add / bulk / resolve conflicts) | ✅ | UI checked in browser |
+| Verified-only master profile API | ✅ | tested |
+| Resume library with version history | ✅ | delivered in Phase 3 |
+
+## Phase 3 — Resume Creator ✅ (AI path 🟡)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Target vacancies (manual entry, original JD stored permanently) | ✅ | `POST /api/jobs`; Phase 4 discovery will fill the same table |
+| Vacancy analysis: required / preferred skills, seniority, years, language | ✅ heuristic · 🟡 LLM | heuristic tested; LLM path built, grounded (keywords must occur in JD), not exercised with a real key |
+| Resume assembly from verified facts only, relevance ranking | ✅ | `test_assemble_uses_only_verified`, unstructured facts skipped with a warning |
+| AI tailoring (rephrase + summary with per-sentence citations) | 🟡 | logic + sanitising tested with a simulated fabricating model; **not yet run against a real API key** |
+| QA & Risk fact-checker (numbers, skills, names, citations, tampered titles/dates) | ✅ | `test_fact_check_reverts_fabrications`, lying-LLM test |
+| Style QA (clichés, repeated openers, long bullets, keyword stuffing) | ✅ | advisory warnings |
+| Templates: Modern, Classic, Compact; EN + DE headings | ✅ | rendered & visually checked in browser |
+| DOCX (editable) + PDF output | ✅ | read back with python-docx / pypdf in tests |
+| ATS readability check on rendered files + JD comparison (coverage, genuine gaps) | ✅ | tested; shown in UI |
+| Resume library: immutable files, unique names, versions, SHA-256, profile hash, traceable to vacancy | ✅ | tested |
+| Approve / archive / re-check facts / new version | ✅ | QA re-check flags resumes after a fact is rejected (tested) |
+| Resume Library UI with PDF preview, downloads, ATS + fact-check reports | ✅ | browser check on demo data |
+| Spelling/grammar check | ⬜ | no offline checker yet; planned via LLM review pass |
+
+Known limitations: the deterministic (no-AI) mode reuses your verified wording and
+only reorders/selects it — it cannot write a summary unless your profile has a verified
+`summary`. Generic soft-skill words are not matched as keywords unless they are in the
+vocabulary.
+
+## Phase 4 — Job Discovery ✅ (Adzuna 🟡)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Source plugin system, central rate limiting, block/CAPTCHA/robots handling | ✅ | `test_http_never_circumvents_blocks`, `test_feed_respects_robots` |
+| Bundesagentur für Arbeit (search, details, re-verification) | ✅ | live run on demo data; mock tests. Unofficial-but-public service — may change |
+| Arbeitnow (official public API) | ✅ | live smoke test; mock tests |
+| Adzuna (official API) | 🟡 | built; **needs your free key — not exercised** |
+| Company boards: Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee; RSS/Atom feeds | ✅ | live smoke test (Greenhouse, Ashby, SmartRecruiters, Recruitee); mock tests incl. Lever, RSS |
+| LinkedIn, Indeed, StepStone, XING, Wellfound | ✅ import-only | alert-email (.eml) import + paste; no automated access by design. Gmail import → Phase 8 |
+| Add Job Source (per company board / feed), enable/disable, dry-run test, delete without history | ✅ | API tests; Marketplaces page |
+| Search profiles (titles, locations, radius, work mode, exclusions, max age, threshold, sources) | ✅ | API + UI |
+| Full vacancy snapshot (original description, raw payload, first/last seen, publication date) | ✅ | stored per listing |
+| Duplicate detection across marketplaces with recorded reasons; retro merge agent | ✅ | `test_cross_marketplace_dedupe_and_expiry`, `test_duplicate_agent_merges_existing_duplicates` |
+| Freshness: new/fresh/aging/stale/expired, board take-down detection, BA/Greenhouse re-verification | ✅ | tested end-to-end |
+| Match score 0–100 with transparent breakdown (verified facts only) | ✅ | `test_match_score_is_explained`; low-confidence flag when no skill keywords / no description |
+| Scheduler while running (interval from last run), agents in the `jobs` group never overlap | ✅ | `test_scheduler_counts_from_last_run_and_never_doubles`, `test_discovery_agents_never_run_concurrently` |
+| UI: Job Discovery, Recommended Jobs, Job Search Configuration, Job Marketplace Management | ✅ | browser check on demo data with real BA/Arbeitnow results |
+| Overview metrics: jobs discovered, relevant, shortlisted | ✅ | real counts; the rest stay "not available" until their phase |
+
+Found and fixed during the live check: a manual run and the first scheduled run executed
+in parallel (duplicate requests to the source) → exclusive agent group + interval counted
+from the last run; vacancies without recognisable skill keywords scored too generously →
+neutral value lowered and flagged low-confidence.
+
+Known limitations: matching is keyword-based (a vacancy describing a skill in other words
+is not credited); "max age" uses the first publication date; Arbeitnow cannot be
+re-verified, so its listings only expire when another source or a board says so.
+
+## Phase 5 — Company Intelligence ✅ (Wikidata 🟡 needs your contact)
+
+| Item | Status | Evidence |
+|---|---|---|
+| Company records linked to every vacancy (name variants merged), backfill of existing jobs | ✅ | `test_company_research_end_to_end`, `test_startup_links_and_rescans_stored_vacancies` |
+| Website + legal notice check (register number, court, VAT ID, company named, LinkedIn link) | ✅ | mocked tests; live: N26, Zalando, NOX WHITE, PerZukunft |
+| GLEIF official register lookup (by register number, else unique exact name) | ✅ | mocked tests; live: N26 SE, Zalando SE, Personio, Hays, FourEnergy |
+| Domain age via RDAP | ✅ | live (.com); `.de` dates are not published by DENIC |
+| Wikidata (size, founding year, official site) | 🟡 | built and tested offline; **off until you add a contact** in Settings (Wikimedia policy) |
+| LinkedIn presence, employees, Handelsregister, reviews | ✅ manual | no permitted automated access: links + recorded checks on the Company Research page |
+| Vacancy fraud signs (payment demands, money mules, cheque scams, early ID/bank requests, crypto, messenger-only, free-mail, domain mismatch, agency info) | ✅ | `test_vacancy_scan_finds_fraud_signs_without_false_alarms` |
+| Trust levels: Verified / Appears legitimate / Needs verification / Suspicious / High risk, with reasons and summary | ✅ | `test_assessment_rules`, `test_research_*` |
+| High-risk gate: hidden from Recommended, tailored resume refused until you review (audited) | ✅ | `test_high_risk_vacancy_needs_explicit_review`; checked in the browser |
+| Your overrides (reason required) and manual checks, audited | ✅ | API test |
+| UI: Company Research page; trust column, filter and Employer check card on vacancies; Settings card | ✅ | browser check on demo data |
+
+Live check (fictional profile, real public vacancies): 7 employers researched with real
+requests (1–5 each): 4 appear legitimate, 3 need verification, none flagged. A made-up
+"Finanzagent" ad was flagged high risk with quoted evidence.
+
+Known limitations: Bundesagentur listings carry no employer website, so for those the
+website comes from e-mail addresses in the ad, Wikidata or you; GLEIF name matching is
+exact, so e.g. "PricewaterhouseCoopers GmbH WPG" (registered with the long form
+"Wirtschaftsprüfungsgesellschaft") stays "needs verification"; fraud detection is
+rule-based and catches typical patterns, not every scam.
+
+## Phases 6–10 ⬜
+
+Not started. Next: **Phase 6 — Application Engine** (supporting documents, approval
+dashboard, application preparation, permitted submission).
+
+## What you need to configure
+
+1. Anthropic API key (recommended) and/or Gemini key — Settings → API keys.
+2. Upload your resumes and verify the extracted facts.
+3. Create a search profile (Job Search Configuration) and review sources (Job Marketplace Management).
+4. Optional: free Adzuna developer key (`adzuna_app_id`, `adzuna_app_key`), then enable Adzuna.
+5. Optional: a contact (e-mail or URL) under Settings → Company research to enable Wikidata lookups.
+6. For later phases: Google OAuth client (Gmail).
+
+## Test summary
+
+`backend: 52 passed` (`python -m pytest -q`). Frontend: type-checked production build.

@@ -1,0 +1,47 @@
+"""Job-source plugin registry and built-in source definitions.
+
+Adding a source = add a SourcePlugin subclass and list it in PLUGINS. Users add their own
+instances (e.g. a company's Greenhouse board) in Job Marketplace Management.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+from app.services.sources.alerts import MARKETPLACES, ImportOnlyPlugin
+from app.services.sources.apis import AdzunaPlugin, ArbeitnowPlugin, BundesagenturPlugin
+from app.services.sources.base import SourcePlugin
+from app.services.sources.boards import (AshbyPlugin, FeedPlugin, GreenhousePlugin, LeverPlugin, RecruiteePlugin,
+                                         SmartRecruitersPlugin)
+
+PLUGINS: dict[str, SourcePlugin] = {p.kind: p for p in [
+    BundesagenturPlugin(), ArbeitnowPlugin(), AdzunaPlugin(),
+    GreenhousePlugin(), LeverPlugin(), AshbyPlugin(), SmartRecruitersPlugin(), RecruiteePlugin(), FeedPlugin(),
+    *[ImportOnlyPlugin(m) for m in MARKETPLACES.values()],
+]}
+
+# (key, kind, name, enabled, config). Seeded once; the user can disable/enable them.
+BUILTIN_SOURCES: list[tuple[str, str, str, bool, dict[str, Any]]] = [
+    ("bundesagentur", "bundesagentur", "Bundesagentur für Arbeit", True, {}),
+    ("arbeitnow", "arbeitnow", "Arbeitnow", True, {}),
+    ("adzuna", "adzuna", "Adzuna", False, {"country": "de"}),
+    *[(m.key, f"import:{m.key}", m.label, True, {}) for m in MARKETPLACES.values()],
+    ("manual", "manual", "Manual entry", True, {}),
+]
+
+
+class ManualPlugin(SourcePlugin):
+    kind = "manual"
+    label = "Manual entry"
+    access = "import_only"
+    description = "Vacancies you paste yourself (any website, newspaper, referral)."
+    compliance = "Only the text you provide."
+    can_search = False
+
+
+PLUGINS["manual"] = ManualPlugin()
+
+
+def get_plugin(kind: str) -> SourcePlugin:
+    if kind not in PLUGINS:
+        raise KeyError(f"unknown source type '{kind}'")
+    return PLUGINS[kind]

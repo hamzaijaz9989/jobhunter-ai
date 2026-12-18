@@ -1,0 +1,32 @@
+# --- Personal data: NEVER commit ---
+data/
+*.db
+*.db-journal
+*.sqlite3
+uploads/
+documents/
+secrets*
+*.secret
+.env
+.env.*
+!.env.example
+client_secret*.json
+token*.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Node
+node_modules/
+frontend/dist/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
