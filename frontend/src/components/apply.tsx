@@ -48,7 +48,14 @@ export function ApplyBox({ jobId, allowed }: { jobId: number; allowed: boolean }
             const body: Record<string, unknown> = { job_id: jobId, method: f.method }
             if (f.method === 'employer_form' && f.target_url) body.target_url = f.target_url
             if (f.method === 'email' && f.recipient) { body.recipient = f.recipient; if (f.recipient_note) body.recipient_note = f.recipient_note }
-            const r = await api.post<{ id: number; engine: string }>('/api/applications', body)
+            let r: { id: number; engine: string }
+            try { r = await api.post<{ id: number; engine: string }>('/api/applications', body) }
+            catch (e) {
+              const msg = (e as Error).message
+              if (!msg.includes('possible duplicate')) throw e
+              if (!confirm(`${msg.replace(/\(confirm_different_position\)/, '')}\n\nApply anyway because it is a different position?`)) return
+              r = await api.post<{ id: number; engine: string }>('/api/applications', { ...body, confirm_different_position: true })
+            }
             nav(`/applications?id=${r.id}`)
           } catch (e) { toast.show((e as Error).message, true) }
         }}>Prepare application</button>

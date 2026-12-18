@@ -77,7 +77,7 @@ SECTIONS = [
     ("overview", "Overview", 1, True), ("discovery", "Job Discovery", 4, True),
     ("recommended", "Recommended Jobs", 4, True), ("search-config", "Job Search Configuration", 4, True),
     ("resumes", "Resume Library", 3, True), ("profile", "Master Professional Profile", 2, True),
-    ("applications", "Applications", 6, True), ("companies", "Company Research", 5, True),
+    ("applications", "Application History", 7, True), ("companies", "Company Research", 5, True),
     ("inbox", "Gmail & Recruiter Inbox", 8, True), ("interviews", "Interview Preparation", 9, False),
     ("career", "Career Recommendations", 9, False), ("analytics", "Application Analytics", 9, False),
     ("marketplaces", "Job Marketplace Management", 4, True), ("settings", "Settings", 1, True),

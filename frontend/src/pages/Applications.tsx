@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CheckCircle2, ExternalLink, FileText, Globe, Mail, PenLine, RefreshCw, Send, ShieldCheck, Trash2 } from 'lucide-react'
+import { Archive, CheckCircle2, Download, ExternalLink, FileText, Globe, Lock, Mail, PenLine, RefreshCw, Search, Send, ShieldCheck, Trash2, X } from 'lucide-react'
 import { api } from '../api'
 import { fmtAgo, fmtTime, usePoll } from '../hooks'
 import { useToast } from '../App'
@@ -8,7 +8,8 @@ import { TrustBadge, type RiskGate } from '../components/trust'
 
 type Row = { id: number; job_id: number; status: string; method: string; target_url: string | null; title: string | null; company: string | null
   trust_level: string | null; created_at: string; updated_at: string; approved_at: string | null; submitted_at: string | null
-  needs_you_reason: string | null; recipient: string | null; open_items: number }
+  needs_you_reason: string | null; recipient: string | null; open_items: number
+  location: string | null; marketplace: string | null; interview_at: string | null; archived: boolean }
 type Field = { jid: string; kind: string; label: string; name?: string; required?: boolean; value: unknown; source: string | null
   status: string; options?: { value: string; text: string }[]; user_confirmed?: boolean }
 type Full = Row & {
@@ -24,6 +25,20 @@ type Full = Row & {
   events: { ts: string; kind: string; actor: string; message: string }[]
   emails: { id: number; direction: string; from: string | null; subject: string | null; sent_at: string | null; classification: string | null }[]
   marketplace: string | null
+  archived_documents: { kind: string; name: string; sha256: string; bytes: number }[]
+  archived_at: string | null; notes: string | null
+  duplicates: { application_id: number; status: string; title: string; company: string; submitted_at: string | null; marketplace: string | null }[]
+  record: FrozenRecord | null
+}
+type FrozenRecord = {
+  frozen_at: string
+  job: { id: number; title: string; company: string; location: string | null; work_arrangement: string | null; employment_type: string | null
+    salary: string | null; url: string | null; apply_url: string | null; source: string; listings: { source: string; external_id: string; url: string | null }[]
+    discovered_at: string | null; posted_at: string | null; match_score: number | null; description: string }
+  company: { name: string; website: string | null; summary: string | null; trust_level: string | null; trust_reasons: string[] } | null
+  application: { method: string; target_url: string | null; marketplace: string | null; recipient: string | null; submitted_at: string | null
+    form_answers: { label: string; value: unknown; source: string | null }[] }
+  versions: { resume: { version: number; template: string } | null; cover_letter: { version: number } | null }
 }
 
 export const STATUS: Record<string, { label: string; cls: string }> = {
@@ -113,6 +128,7 @@ function Detail({ id, onChanged }: { id: number; onChanged: () => void }) {
           </div>
         </div>
         {a.needs_you_reason && ['needs_you'].includes(a.status) && <div className="banner warn">{a.needs_you_reason}</div>}
+        {a.duplicates.length > 0 && <div className="banner warn">Same company and title as {a.duplicates.map(d => <span key={d.application_id}><Link to={`/applications?id=${d.application_id}`}>application #{d.application_id}</Link> ({STATUS[d.status]?.label ?? d.status}{d.marketplace ? `, ${d.marketplace}` : ''}) </span>)}. You confirmed it is a different position.</div>}
         {a.status === 'manual_ready' && <div className="banner info">Your documents are ready. Open the listing{a.marketplace ? ` on ${a.marketplace}` : ''}, apply there yourself (download the files below), then record it with “I submitted it”. JobHunter does not automate marketplaces.</div>}
         {a.status === 'submission_unclear' && <div className="banner err">The website did not confirm the application. Check the result screenshot and your e-mail. Record it with “I submitted it” only if you are sure it arrived.</div>}
         {a.status === 'approved' && eng?.state !== 'running' && <div className="banner warn">Approved. Submission starts when you press Start (top right).</div>}
@@ -120,6 +136,7 @@ function Detail({ id, onChanged }: { id: number; onChanged: () => void }) {
           {editable && <button className="btn btn-sm" onClick={() => run(() => api.post(`/api/applications/${id}/prepare`), 'Preparing again')}><RefreshCw size={13} />Prepare again</button>}
           {a.target_url && <button className="btn btn-sm" onClick={() => run(() => api.post(`/api/applications/${id}/open`), 'Opened in your Chrome')}><Globe size={13} />Open in my browser</button>}
           {a.status === 'approved' && <button className="btn btn-sm" onClick={() => run(() => api.del(`/api/applications/${id}/approve`), 'Approval withdrawn')}>Withdraw approval</button>}
+          <a className="btn btn-sm" href={`/api/applications/${id}/export`}><Download size={13} />Download record (ZIP)</a>
           {!['withdrawn', 'submitting'].includes(a.status) && <button className="btn btn-sm btn-ghost" onClick={() => { if (confirm('Mark this application as withdrawn?')) run(() => api.post(`/api/applications/${id}/status`, { status: 'withdrawn' }), 'Withdrawn') }}><Trash2 size={13} />Withdraw</button>}
         </div>
       </div>
@@ -132,6 +149,12 @@ function Detail({ id, onChanged }: { id: number; onChanged: () => void }) {
             <span className="faint" style={{ fontSize: 11.5 }}>{d.name} · sha256 {d.sha256?.slice(0, 10)}…</span>
             {(d.checks ?? []).length > 0 && <details style={{ marginLeft: 'auto', fontSize: 12 }}><summary className="faint">{d.checks!.length} note(s)</summary>
               {d.checks!.map((w, k) => <div key={k} className="faint">• {w}</div>)}</details>}</div>)}
+          {a.archived_documents.length > 0 && <div className="stack" style={{ gap: 4, marginTop: 6, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
+            <div className="row" style={{ gap: 6, fontWeight: 560 }}><Lock size={13} />Archived copies of what was sent <span className="faint" style={{ fontWeight: 400, fontSize: 12 }}>read-only, frozen {fmtTime(a.archived_at)}</span></div>
+            {a.archived_documents.map(d => <div key={d.name} className="row wrap" style={{ gap: 8 }}><Archive size={13} />
+              <a href={`/api/applications/${id}/archived/${encodeURIComponent(d.name)}`}>{d.name}</a>
+              <span className="faint" style={{ fontSize: 11.5 }}>{d.kind.replace('_', ' ')} · {(d.bytes / 1024).toFixed(0)} KB · sha256 {d.sha256.slice(0, 10)}…</span></div>)}
+          </div>}
           {a.eml && <div className="row" style={{ gap: 8 }}><Mail size={14} /><a href={`/api/applications/${id}/file/eml`}>application-email.eml</a><span className="faint" style={{ fontSize: 11.5 }}>to send from any mail program</span></div>}
         </div>
       </div>
@@ -199,19 +222,18 @@ function Detail({ id, onChanged }: { id: number; onChanged: () => void }) {
                 : a.submission_evidence?.type === 'gmail_sent' ? <>Sent from Gmail (message {a.submission_evidence.message_id})</>
                 : a.submission_evidence?.type === 'confirmation_email' ? <>Confirmation e-mail from {a.submission_evidence.from}: {a.submission_evidence.subject}</>
                 : a.submission_evidence?.type === 'user_confirmed' ? <>Your note: {a.submission_evidence.note}</> : '—'}</dd>
-              <dt>Files sent</dt><dd>{(a.submitted_documents ?? []).map(d => `${d.name} (sha256 ${d.sha256?.slice(0, 10)}…)`).join(', ') || '—'}</dd>
+              <dt>Files sent</dt><dd>{(a.archived_documents.length ? a.archived_documents : a.submitted_documents ?? []).map(d => d.sha256 ? `${d.name} (sha256 ${d.sha256.slice(0, 10)}…)` : d.name).join(', ') || '—'}</dd>
               {a.approval_snapshot && <><dt>Approved</dt><dd>{fmtTime(a.approved_at)} · snapshot {a.approval_snapshot.hash.slice(0, 12)}</dd></>}
             </dl>
             {a.result_screenshot && <a href={`/api/applications/${id}/file/result?t=${stamp}`} target="_blank" rel="noreferrer">Page after submitting (screenshot)</a>}
-            <div className="row" style={{ gap: 6 }}>
-              <select className="input" style={{ width: 240 }} value="" onChange={e => e.target.value && run(() => api.post(`/api/applications/${id}/status`, { status: e.target.value }), 'Status updated')}>
-                <option value="">Update status…</option>
-                {['response_received', 'interview_scheduled', 'interview_completed', 'offer', 'rejected', 'withdrawn', 'listing_expired'].map(s => <option key={s} value={s}>{STATUS[s].label}</option>)}
-              </select>
-            </div>
+            {a.interview_at && <div className="banner info">Interview: {fmtTime(a.interview_at)}</div>}
+            <StatusUpdate onSave={(b) => run(() => api.post(`/api/applications/${id}/status`, b), 'Status updated')} />
           </div>
         </div>
       )}
+
+      {a.record && <RecordCard r={a.record} />}
+      <Notes key={id} id={id} initial={a.notes} />
 
       {a.emails.length > 0 && (
         <div className="card"><div className="card-head"><h3>E-mails</h3><Link to="/inbox" className="faint" style={{ fontSize: 12 }}>Inbox</Link></div>
@@ -225,6 +247,62 @@ function Detail({ id, onChanged }: { id: number; onChanged: () => void }) {
         <div className="card-pad stack" style={{ gap: 4, fontSize: 12.5 }}>
           {a.events.map((e, i) => <div key={i}><span className="faint">{fmtTime(e.ts)} · {e.actor}</span> — {e.message}</div>)}
         </div>
+      </div>
+    </div>
+  )
+}
+
+function StatusUpdate({ onSave }: { onSave: (b: { status: string; note?: string; when?: string }) => void }) {
+  const [s, setS] = useState(''); const [note, setNote] = useState(''); const [when, setWhen] = useState('')
+  return (
+    <div className="row wrap" style={{ gap: 6 }}>
+      <select className="input" style={{ width: 200 }} value={s} onChange={e => setS(e.target.value)}>
+        <option value="">Update status…</option>
+        {['response_received', 'interview_scheduled', 'interview_completed', 'offer', 'rejected', 'withdrawn', 'listing_expired'].map(x => <option key={x} value={x}>{STATUS[x].label}</option>)}
+      </select>
+      {s === 'interview_scheduled' && <input className="input" type="datetime-local" style={{ width: 200 }} value={when} onChange={e => setWhen(e.target.value)} />}
+      {s && <input className="input" style={{ flex: 1, minWidth: 160 }} placeholder="Note (optional), e.g. 'phone screen with HR'" value={note} onChange={e => setNote(e.target.value)} />}
+      {s && <button className="btn btn-sm btn-primary" onClick={() => { onSave({ status: s, ...(note ? { note } : {}), ...(when ? { when: new Date(when).toISOString() } : {}) }); setS(''); setNote(''); setWhen('') }}>Save</button>}
+    </div>
+  )
+}
+
+function RecordCard({ r }: { r: FrozenRecord }) {
+  const j = r.job
+  return (
+    <div className="card"><div className="card-head"><h3><Lock size={14} style={{ verticalAlign: -2 }} /> Frozen record</h3><span className="faint" style={{ fontSize: 12 }}>as it was when you applied · {fmtTime(r.frozen_at)}</span></div>
+      <div className="card-pad stack" style={{ gap: 8, fontSize: 13 }}>
+        <dl className="kv">
+          <dt>Vacancy</dt><dd>{j.title} · {j.company}</dd>
+          <dt>Location</dt><dd>{j.location ?? '—'}{j.work_arrangement ? ` · ${j.work_arrangement}` : ''}{j.employment_type ? ` · ${j.employment_type}` : ''}</dd>
+          {j.salary && <><dt>Salary</dt><dd>{j.salary}</dd></>}
+          <dt>Where</dt><dd>{r.application.marketplace ?? j.source}{j.listings.length > 0 && ` · listing id ${j.listings.map(l => `${l.source}: ${l.external_id}`).join(', ')}`}</dd>
+          <dt>Links</dt><dd>{j.url ? <a href={j.url} target="_blank" rel="noreferrer noopener">original listing</a> : '—'}{j.apply_url && j.apply_url !== j.url && <> · <a href={j.apply_url} target="_blank" rel="noreferrer noopener">application page</a></>}</dd>
+          <dt>Discovered</dt><dd>{fmtTime(j.discovered_at)}{j.posted_at ? ` · posted ${fmtTime(j.posted_at)}` : ''}</dd>
+          <dt>Match</dt><dd>{j.match_score ?? '—'}</dd>
+          <dt>Applied</dt><dd>{fmtTime(r.application.submitted_at)} · {METHOD[r.application.method] ?? r.application.method}{r.application.recipient ? ` · to ${r.application.recipient}` : ''}</dd>
+          <dt>Documents</dt><dd>{r.versions.resume ? `Resume v${r.versions.resume.version} (${r.versions.resume.template})` : '—'}{r.versions.cover_letter ? ` · Cover letter v${r.versions.cover_letter.version}` : ''}</dd>
+          {r.company && <><dt>Company</dt><dd>{r.company.name}{r.company.website && <> · <a href={r.company.website} target="_blank" rel="noreferrer noopener">{r.company.website}</a></>}{r.company.trust_level ? ` · trust: ${r.company.trust_level}` : ''}</dd></>}
+        </dl>
+        {r.company?.summary && <div className="faint" style={{ fontSize: 12.5 }}>{r.company.summary}</div>}
+        {r.application.form_answers.length > 0 && <details><summary>Form answers sent ({r.application.form_answers.length})</summary>
+          <table className="tbl"><tbody>{r.application.form_answers.map((f, i) => <tr key={i}><td style={{ width: '35%' }}>{f.label}</td><td>{String(f.value)}</td></tr>)}</tbody></table></details>}
+        <details><summary>Original job description</summary><div style={{ whiteSpace: 'pre-wrap', fontSize: 12.5, marginTop: 6, maxHeight: 420, overflow: 'auto' }}>{j.description || '(not available)'}</div></details>
+      </div>
+    </div>
+  )
+}
+
+function Notes({ id, initial }: { id: number; initial: string | null }) {
+  const toast = useToast()
+  const [v, setV] = useState<string | null>(null)
+  return (
+    <div className="card">{toast.el}<div className="card-head"><h3>Your notes</h3><span className="faint" style={{ fontSize: 12 }}>searchable · not part of the frozen record</span></div>
+      <div className="card-pad stack" style={{ gap: 6 }}>
+        <textarea className="input" rows={3} placeholder="e.g. recruiter name, phone call, salary discussed…" value={v ?? initial ?? ''} onChange={e => setV(e.target.value)} />
+        {v !== null && v !== (initial ?? '') && <div><button className="btn btn-sm" onClick={async () => {
+          try { await api.put(`/api/applications/${id}/notes`, { notes: v }); toast.show('Notes saved'); setV(null) } catch (e) { toast.show((e as Error).message, true) }
+        }}>Save notes</button></div>}
       </div>
     </div>
   )
@@ -257,47 +335,102 @@ function SavedAnswers() {
   )
 }
 
+type Pipeline = Record<string, number>
+const STAGES: { key: string; label: string; statuses?: string }[] = [
+  { key: 'discovered', label: 'Discovered' }, { key: 'shortlisted', label: 'Shortlisted' },
+  { key: 'awaiting_approval', label: 'Awaiting approval', statuses: 'draft,preparing,awaiting_approval,needs_you,manual_ready,submission_unclear' },
+  { key: 'approved', label: 'Approved', statuses: 'approved,submitting' }, { key: 'submitted', label: 'Applied', statuses: 'submitted' },
+  { key: 'response_received', label: 'Response', statuses: 'response_received' },
+  { key: 'interview_scheduled', label: 'Interview scheduled', statuses: 'interview_scheduled' },
+  { key: 'interview_completed', label: 'Interview done', statuses: 'interview_completed' },
+  { key: 'offer', label: 'Offer', statuses: 'offer' }, { key: 'rejected', label: 'Rejected', statuses: 'rejected' },
+  { key: 'withdrawn', label: 'Withdrawn', statuses: 'withdrawn' }, { key: 'listing_expired', label: 'Expired', statuses: 'listing_expired' },
+]
+type Filters = { q: string; company: string; title: string; location: string; marketplace: string; status: string; applied_from: string; applied_to: string; sort: string }
+const EMPTY: Filters = { q: '', company: '', title: '', location: '', marketplace: '', status: '', applied_from: '', applied_to: '', sort: 'updated' }
+
+function useDebounced<T>(v: T, ms = 350): T {
+  const [d, setD] = useState(v)
+  useEffect(() => { const h = setTimeout(() => setD(v), ms); return () => clearTimeout(h) }, [v, ms])
+  return d
+}
+
 export default function Applications() {
   const [params, setParams] = useSearchParams()
-  const [filter, setFilter] = useState('')
+  const [f, setF] = useState<Filters>(EMPTY)
+  const [limit, setLimit] = useState(50)
+  const df = useDebounced(f)
   const sel = params.get('id') ? Number(params.get('id')) : null
-  const page = usePoll(() => api.get<{ items: Row[]; by_status: Record<string, number> }>(`/api/applications${filter ? `?status=${filter}` : ''}`), 5000, [filter])
+  const qs = new URLSearchParams()
+  Object.entries(df).forEach(([k, v]) => { if (v) qs.set(k, k.startsWith('applied_') ? (k === 'applied_to' ? `${v}T23:59:59` : `${v}T00:00:00`) : v) })
+  qs.set('limit', String(limit))
+  const page = usePoll(() => api.get<{ items: Row[]; total: number; pipeline: Pipeline }>(`/api/applications?${qs}`), 6000, [qs.toString()])
+  const { data: mks } = usePoll(() => api.get<{ key: string; label: string }[]>('/api/marketplaces'), 0)
   useEffect(() => { if (sel === null && page.data?.items.length) setParams({ id: String(page.data.items[0].id) }, { replace: true }) }, [page.data, sel, setParams])
-  const by = page.data?.by_status ?? {}
-  const n = (...k: string[]) => k.reduce((s, x) => s + (by[x] ?? 0), 0)
+  const pl = page.data?.pipeline ?? {}
+  const set = (k: keyof Filters) => (e: { target: { value: string } }) => { setF({ ...f, [k]: e.target.value }); setLimit(50) }
+  const active = JSON.stringify(f) !== JSON.stringify(EMPTY)
   return (
     <div className="stack">
       <div className="page-head">
-        <div><h1>Applications</h1><p>JobHunter prepares each application; nothing is submitted or sent until you approve exactly what goes out. Marketplaces (LinkedIn, Indeed, …) are never automated — you apply there with the prepared documents.</p></div>
+        <div><h1>Application History</h1><p>Every application keeps its own permanent record: the vacancy as it was, the company check, your answers, and read-only copies of the exact documents sent. Nothing is submitted until you approve; marketplaces are never automated.</p></div>
       </div>
-      <div className="grid g-4">
-        <div className="card stat"><div className="label">Waiting for you</div><div className="value">{n('awaiting_approval', 'needs_you', 'manual_ready')}</div><div className="hint">{n('awaiting_approval')} to approve · {n('manual_ready')} to apply yourself</div></div>
-        <div className="card stat"><div className="label">In progress</div><div className="value">{n('draft', 'preparing', 'approved', 'submitting')}</div><div className="hint">being prepared or submitted</div></div>
-        <div className="card stat"><div className="label">Submitted</div><div className="value">{n(...SENT)}</div><div className="hint">{n('response_received', 'interview_scheduled', 'interview_completed', 'offer')} with a response</div></div>
-        <div className="card stat"><div className="label">Unclear result</div><div className="value">{n('submission_unclear')}</div><div className="hint">no confirmation shown — check</div></div>
+      <div className="card card-pad">
+        <div className="row wrap" style={{ gap: 6 }}>
+          {STAGES.map(s => {
+            const on = s.statuses && f.status === s.statuses
+            const n = pl[s.key] ?? 0
+            const body = <><div style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.1 }}>{n}</div><div className="faint" style={{ fontSize: 11 }}>{s.label}</div></>
+            return s.statuses
+              ? <button key={s.key} className={`btn btn-sm ${on ? 'btn-primary' : ''}`} style={{ flexDirection: 'column', alignItems: 'flex-start', minWidth: 92, height: 'auto', padding: '6px 10px' }}
+                  onClick={() => setF({ ...f, status: on ? '' : s.statuses! })}>{body}</button>
+              : <Link key={s.key} to={s.key === 'shortlisted' ? '/recommended' : '/discovery'} className="btn btn-sm" style={{ flexDirection: 'column', alignItems: 'flex-start', minWidth: 92, height: 'auto', padding: '6px 10px' }}>{body}</Link>
+          })}
+        </div>
       </div>
-      <div className="row wrap" style={{ gap: 8 }}>
-        <select className="input" style={{ width: 240 }} value={filter} onChange={e => setFilter(e.target.value)}>
-          <option value="">All applications</option>
-          <option value="awaiting_approval,needs_you,manual_ready,submission_unclear">Waiting for you</option>
-          <option value={SENT.join(',')}>Submitted</option>
-          <option value="withdrawn,listing_expired">Closed</option>
-        </select>
-        <span className="faint" style={{ fontSize: 12.5 }}>Start an application from a vacancy (Job Discovery → Apply).</span>
+      <div className="card card-pad stack" style={{ gap: 8 }}>
+        <div className="row" style={{ gap: 6 }}>
+          <Search size={15} className="faint" />
+          <input className="input" style={{ flex: 1 }} placeholder="Search company, job title, job description, your notes, recruiter e-mails…" value={f.q} onChange={set('q')} />
+          {active && <button className="btn btn-sm btn-ghost" onClick={() => setF(EMPTY)}><X size={13} />Clear</button>}
+        </div>
+        <div className="row wrap" style={{ gap: 6 }}>
+          <input className="input" style={{ width: 150 }} placeholder="Company" value={f.company} onChange={set('company')} />
+          <input className="input" style={{ width: 150 }} placeholder="Job title" value={f.title} onChange={set('title')} />
+          <input className="input" style={{ width: 130 }} placeholder="Location" value={f.location} onChange={set('location')} />
+          <select className="input" style={{ width: 150 }} value={f.marketplace} onChange={set('marketplace')}>
+            <option value="">All marketplaces</option>
+            {(mks ?? []).map(m => <option key={m.key} value={m.key}>{m.label}</option>)}
+            <option value="himalayas">Himalayas</option><option value="remotive">Remotive</option><option value="manual">Added by you</option>
+          </select>
+          <select className="input" style={{ width: 170 }} value={f.status} onChange={set('status')}>
+            <option value="">All statuses</option>
+            {STAGES.filter(s => s.statuses).map(s => <option key={s.key} value={s.statuses}>{s.label}</option>)}
+          </select>
+          <label className="faint row" style={{ gap: 4, fontSize: 12 }}>Applied from <input className="input" type="date" style={{ width: 140 }} value={f.applied_from} onChange={set('applied_from')} /></label>
+          <label className="faint row" style={{ gap: 4, fontSize: 12 }}>to <input className="input" type="date" style={{ width: 140 }} value={f.applied_to} onChange={set('applied_to')} /></label>
+          <select className="input" style={{ width: 150 }} value={f.sort} onChange={set('sort')}>
+            <option value="updated">Recently updated</option><option value="applied">Date applied</option><option value="company">Company A–Z</option><option value="status">Status</option>
+          </select>
+        </div>
       </div>
       <div className="grid split" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.35fr)', alignItems: 'start' }}>
         <div className="stack" style={{ gap: 12 }}>
           <div className="card">
             <table className="tbl">
-              <thead><tr><th>Vacancy</th><th>Status</th><th>Updated</th></tr></thead>
+              <thead><tr><th>Vacancy</th><th>Status</th><th>Applied</th></tr></thead>
               <tbody>{(page.data?.items ?? []).map(r => (
                 <tr key={r.id} onClick={() => setParams({ id: String(r.id) })} style={{ cursor: 'pointer', background: sel === r.id ? 'var(--brand-2)' : undefined }}>
-                  <td><div style={{ fontWeight: 560 }}>{r.title}</div><div className="faint" style={{ fontSize: 12 }}>{r.company} · {METHOD[r.method]}{r.open_items ? ` · ${r.open_items} open item(s)` : ''}</div></td>
-                  <td><StatusPill s={r.status} /></td>
-                  <td className="faint" style={{ fontSize: 12 }}>{fmtAgo(r.updated_at)}</td>
+                  <td><div style={{ fontWeight: 560 }}>{r.title}</div>
+                    <div className="faint clamp-2" style={{ fontSize: 12 }}>{r.company}{r.marketplace ? ` · ${r.marketplace}` : ''}{r.location ? ` · ${r.location}` : ''}{r.open_items ? ` · ${r.open_items} open item(s)` : ''}</div></td>
+                  <td><StatusPill s={r.status} />{r.archived && <Lock size={11} className="faint" style={{ marginLeft: 4 }} aria-label="record frozen" />}
+                    {r.interview_at && <div className="faint" style={{ fontSize: 11 }}>{fmtTime(r.interview_at)}</div>}</td>
+                  <td className="faint" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>{r.submitted_at ? fmtTime(r.submitted_at).split(',')[0] : '—'}<div style={{ fontSize: 11 }}>upd. {fmtAgo(r.updated_at)}</div></td>
                 </tr>))}</tbody>
             </table>
-            {page.data && page.data.items.length === 0 && <div className="empty"><ShieldCheck size={16} /> No applications yet. Open a vacancy in Job Discovery and click “Apply”.</div>}
+            {page.data && page.data.items.length === 0 && <div className="empty"><ShieldCheck size={16} /> {active ? 'No application matches these filters.' : 'No applications yet. Open a vacancy in Job Discovery and click “Apply”.'}</div>}
+            {page.data && page.data.total > page.data.items.length && <div className="card-pad"><button className="btn btn-sm" onClick={() => setLimit(limit + 50)}>Show more ({page.data.total - page.data.items.length} left)</button></div>}
+            {page.data && <div className="card-pad faint" style={{ fontSize: 12, paddingTop: 0 }}>{page.data.total} application(s){active ? ' match' : ''}</div>}
           </div>
           <SavedAnswers />
         </div>

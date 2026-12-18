@@ -134,9 +134,23 @@ prepared up to that point and handed to you; JavaScript-heavy custom widgets (e.
 drop-downs) may need you; Gmail is untested against the live Google service until you create
 your OAuth client (Testing mode refresh tokens expire after 7 days — reconnect then).
 
-## Phases 7, 9, 10 ⬜ (Phase 8 partly done)
+## Phase 7 — Application CRM ✅
 
-Next: interview preparation, career recommendations, analytics; LinkedIn recruiter agent.
+| Item | Status | Evidence |
+|---|---|---|
+| Frozen record on submission: vacancy as it was (title, location, work arrangement, full original description, links, marketplace, listing ids, discovered/posted dates, match score), company research + trust assessment, method, form answers, approval snapshot, submission evidence | ✅ | `test_submission_freezes_record_and_archives_exact_files` |
+| Immutable document snapshots: read-only copies of the exact resume (PDF + DOCX), cover letter, e-mail and screenshots, with SHA-256; downloads serve the archived copy after submission even if the original changes | ✅ | same test (original edited afterwards → archived copy unchanged) |
+| Applications submitted before Phase 7 are frozen the first time you open them | ✅ | backfill in `GET /api/applications/{id}` |
+| Status tracking: discovered → shortlisted → awaiting approval → approved → applied → response → interview scheduled (with date) → interview completed → offer / rejected / withdrawn / listing expired; timestamped history | ✅ | tests + pipeline counts in the UI |
+| Search: company, job title, job description, your notes, recipient, linked recruiter e-mails; filters: status, marketplace, location, date applied; sort; paging | ✅ | `test_search_and_filters` |
+| Duplicate applications across marketplaces (same company + near-identical title, Pakistani legal suffixes like Pvt Ltd handled) need your confirmation | ✅ | `test_duplicate_across_marketplaces_needs_confirmation` |
+| Your notes per application (searchable, not part of the frozen record) | ✅ | test |
+| Download the full record as ZIP (record.json, history, e-mails, job description, archived files) | ✅ | test + demo check |
+| UI: Application History page with pipeline, search/filters, frozen record, archived copies, interview date, notes, export | ✅ | browser check on a demo instance with fictional data |
+
+## Phases 9, 10 ⬜ (Phase 8 partly done)
+
+Next: interview preparation, career recommendations, application experiments, performance analytics.
 
 ## What you need to configure
 
@@ -151,7 +165,7 @@ Next: interview preparation, career recommendations, analytics; LinkedIn recruit
 
 ## Test summary
 
-`backend: 75 passed` (`python -m pytest -q`, 2026-12-18). Frontend: type-checked production build.
+`backend: 78 passed` (`python -m pytest -q`, 2026-12-18). Frontend: type-checked production build.
 
 ## Pakistan focus (2026-12-18)
 

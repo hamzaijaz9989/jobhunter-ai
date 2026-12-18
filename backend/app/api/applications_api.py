@@ -354,6 +354,9 @@ def set_status(aid: int, body: StatusIn, db: Session = Depends(get_db)):
         raise HTTPException(409, "a submission is in progress")
     if body.status not in ("withdrawn", "listing_expired") and a.status not in A.SENT:
         raise HTTPException(409, "replies and interviews can be recorded once the application was submitted")
+    if body.when and body.when.tzinfo:  # stored like every other time: UTC without zone
+        from datetime import timezone
+        body.when = body.when.astimezone(timezone.utc).replace(tzinfo=None)
     if body.status == "interview_scheduled" and body.when:
         a.interview_at = body.when
     A.mark(db, a, body.status, (body.note or "updated by you") + (f" (date: {body.when:%Y-%m-%d %H:%M})" if body.when else ""),

@@ -83,7 +83,7 @@ def test_submission_freezes_record_and_archives_exact_files(client, vp, engine_s
 
     # status tracking with an interview date
     r = client.post(f"/api/applications/{a['id']}/status", json={"status": "interview_scheduled",
-                                                                  "when": "2027-01-05T10:30:00", "note": "call with HR"})
+                                                                  "when": "2027-01-05T15:30:00+05:00", "note": "call with HR"})
     assert r.status_code == 200 and r.json()["status"] == "interview_scheduled"
     assert client.get(f"/api/applications/{a['id']}").json()["interview_at"].startswith("2027-01-05T10:30")
 

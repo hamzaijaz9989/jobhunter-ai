@@ -68,7 +68,8 @@ phases are registered as `PlannedAgent`, shown as *planned* in the UI, and refus
 | Resume Architect, QA & Risk | 3 | implemented |
 | Job Discovery, Matching, Duplicate Detection, Freshness | 4 | implemented (exclusive group `jobs`: never run concurrently) |
 | Company Investigation | 5 | implemented (exclusive group `companies`) |
-| Cover Letter, Application (approval-gated), LinkedIn Recruiter Opportunity | 6 | planned |
+| Cover Letter, Application (approval-gated) | 6 | implemented |
+| Application CRM (frozen records, archive, search) | 7 | implemented (`services/crm.py`) |
 | Gmail Intelligence (approval-gated for sending) | 8 | planned |
 | Interview Prep, Career Development, Application Analytics | 9 | planned |
 
@@ -220,3 +221,15 @@ snapshot + hash, evidence), `application_events`, `cover_letters`, `saved_answer
   list it in `PLUGINS`. All HTTP goes through the shared rate-limited `Http` client.
   Board/feed plugins can be added per company from *Job Marketplace Management*.
 * **n8n**: calls the API with the `X-JobHunter-Token` header (loopback only).
+
+## Application CRM (Phase 7)
+
+`applications.mark(..., "submitted")` calls `crm.archive()` once: read-only copies of the files sent go to
+`data/applications/app-<id>/submitted/` (with SHA-256) and `applications.record` freezes the vacancy, company
+research, answers, approval and evidence. Archived records are never rewritten; file downloads after submission
+serve the archived copy. `crm.search()` backs `GET /api/applications` (q, company, title, location, status,
+marketplace, applied_from/to, sort, paging); `crm.find_duplicates()` blocks a second application to the same
+company + near-identical title from another listing unless you confirm it is a different position.
+`GET /api/applications/{id}/export` returns the whole record as a ZIP. Migration 0007 adds `record`,
+`archived_at`, `interview_at`, `notes`.
+
