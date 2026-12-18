@@ -69,6 +69,24 @@ def store_upload(filename: str, data: bytes) -> tuple[Path, str]:
     return dest, sha
 
 
+_MOJIBAKE = re.compile(r"[\xc2-\xf4][\x80-\xbf\u0152-\u2122]{1,3}")
+
+
+def fix_mojibake(text: str) -> str:
+    """Repair UTF-8 text that was decoded as Windows-1252 (e.g. 'â€“' -> '–', 'â€¢' -> '•'), as some PDF
+    generators produce. Each suspicious run is repaired only if it decodes cleanly; everything else is kept."""
+    if "â€" not in text and "Ã" not in text:
+        return text
+
+    def fix(m: re.Match) -> str:
+        s = m.group(0)
+        try:
+            return s.encode("cp1252").decode("utf-8")
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            return s
+    return _MOJIBAKE.sub(fix, text)
+
+
 def extract_text(path: Path) -> tuple[str, str]:
     """Return (text, method). Raises on unreadable files."""
     ext = path.suffix.lower()
@@ -97,6 +115,7 @@ def extract_text(path: Path) -> tuple[str, str]:
         except UnicodeDecodeError:
             text = raw.decode("cp1252")
         method = "plain"
-    text = re.sub(r"[ \t]+", " ", text)
+    text = fix_mojibake(text)
+    text = re.sub(r"[ \t\xa0]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     return text, method

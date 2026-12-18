@@ -125,3 +125,58 @@ def test_conflict_resolution_keeps_chosen_version(client):
     with session_scope() as s:
         assert s.get(ProfileItem, ids[1]).status == "verified"
         assert s.get(ProfileItem, ids[0]).status == "superseded"
+
+
+CV_LAYOUT = """JORDAN EXAMPLE
+Business Developer
+jordan.example@example.org • +92 300 0000000 • linkedin.com/in/jordan-example
+
+EXPERIENCE
+Business Development Executive — Acme Commerce Jun 2026 – Present
+B2B SaaS platform • Remote / Poland
+• Drive B2B SaaS business development across international markets through
+targeted prospecting and LinkedIn outreach.
+• Lead discovery calls and live product demonstrations.
+Junior Web Developer — Pixel Studio Sep 2023 – Oct 2024
+• Built responsive websites for clients.
+
+EDUCATION
+Bachelor of Science in Software Engineering Oct 2019 – Nov 2023
+Example University, Lahore • CGPA: 3.15 / 4.00
+
+CORE SKILLS
+Sales & BD: Business Development, Lead Generation, Objection
+Handling, CRM & Pipeline Management
+TOOLS & TECHNICAL SKILLS
+Sales Tools: HubSpot, Apollo.io
+"""
+
+
+def test_heuristic_reads_common_cv_layout():
+    """No AI key: roles become one structured entry each (title, employer, dates, bullets), not one line each."""
+    from app.services.profile import heuristic_extract, is_grounded
+
+    items = heuristic_extract(CV_LAYOUT)
+    exp = [i["data"] for i in items if i["category"] == "experience"]
+    assert len(exp) == 2 and not any(e.get("needs_structuring") for e in exp)
+    a = exp[0]
+    assert (a["title"], a["employer"], a["start"], a["end"]) == ("Business Development Executive", "Acme Commerce", "2026-06", None)
+    assert a["location"] == "Remote / Poland" and len(a["responsibilities"]) == 2
+    assert a["responsibilities"][0].endswith("targeted prospecting and LinkedIn outreach.")  # wrapped line joined
+    edu = [i["data"] for i in items if i["category"] == "education"]
+    assert edu == [{"degree": "Bachelor of Science in Software Engineering", "start": "2019-10", "end": "2023-11",
+                    "institution": "Example University, Lahore", "grade": "3.15 / 4.00"}]
+    skills = {i["data"]["name"]: i["data"]["kind"] for i in items if i["category"] == "skill"}
+    assert skills["Objection Handling"] == "domain" and skills["HubSpot"] == "tool"
+    assert not any(i["category"] == "education" and "SKILLS" in str(i["data"]) for i in items)
+    name = next(i for i in items if i["category"] == "personal" and i["data"]["field"] == "name")
+    assert name["data"]["value"] == "Jordan Example"
+    assert all(is_grounded(i["source_quote"], CV_LAYOUT) for i in items)  # every item still quotes the CV
+
+
+def test_mojibake_from_pdf_is_repaired():
+    from app.services.documents import fix_mojibake
+
+    bad = "Business Developer \u00e2\u20ac\u201d Nymfi Jul 2025 \u00e2\u20ac\u201c Jun 2026\n\u00e2\u20ac\u00a2 Led calls"
+    assert fix_mojibake(bad) == "Business Developer \u2014 Nymfi Jul 2025 \u2013 Jun 2026\n\u2022 Led calls"
+    assert fix_mojibake("Müller – ok") == "Müller – ok"

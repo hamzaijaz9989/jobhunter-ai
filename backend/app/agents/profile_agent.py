@@ -18,7 +18,9 @@ from pydantic import BaseModel
 from app.agents.base import Agent, AgentContext, PermanentError
 from app.db import session_scope
 from app.llm.router import LLMUnavailable
-from app.models import Document
+from sqlalchemy import select
+
+from app.models import Document, ProfileItem
 from app.services.documents import extract_text
 from app.services.profile import heuristic_extract, ingest_items, llm_extract, refresh_missing_info
 
@@ -83,6 +85,13 @@ class ProfileIntelligenceAgent(Agent):
         ctx.raise_if_stopping()
 
         with session_scope() as s:
+            # Re-analysis: earlier UNVERIFIED suggestions from this document are replaced (kept as 'superseded').
+            # Facts you verified or entered yourself are never touched.
+            for old in s.scalars(select(ProfileItem).where(ProfileItem.source_document_id == inp.document_id,
+                                                           ProfileItem.status == "proposed",
+                                                           ProfileItem.origin == "extracted")):
+                old.status = "superseded"
+            s.flush()
             stats = ingest_items(s, items, text, inp.document_id)
             n_missing = refresh_missing_info(s)
             d = s.get(Document, inp.document_id)

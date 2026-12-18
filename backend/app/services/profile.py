@@ -72,18 +72,122 @@ EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE = re.compile(r"(?:\+\d{1,3}[\s-]?)?(?:\(?\d{2,5}\)?[\s-]?){2,4}\d{2,4}")
 URL = re.compile(r"(?:https?://)?(?:www\.)?(linkedin\.com/in/[\w-]+|github\.com/[\w-]+)", re.I)
 HEADINGS = {
-    "experience": r"(work |professional )?experience|employment( history)?|berufserfahrung",
+    "experience": r"(work |professional |relevant )?experience|employment( history)?|work history|berufserfahrung",
     "education": r"education|academic|ausbildung|studium",
-    "skill": r"(technical )?skills|competencies|technologies|kenntnisse",
+    "skill": r"(.{0,30}\s)?skills( & .{0,20})?|(core |key )?competencies|technologies|kenntnisse|tools( & .{0,25})?",
     "certification": r"certifications?|certificates?|zertifikate",
     "language": r"languages?|sprachen",
     "project": r"projects?|projekte",
 }
+HEADINGS_RX = re.compile("|".join(f"(?:{rx})" for rx in HEADINGS.values()))
+
+
+_MON = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+_DATE = r"(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{4}|\d{1,2}/\d{4}|\d{4})"
+_RANGE = re.compile(rf"({_DATE})\s*(?:[–—-]+|to|bis)\s*({_DATE}|present|current|now|today|heute|ongoing)\s*$", re.I)
+_BULLET = re.compile(r"^[•●▪◦\-*–]\s*")
+_SPLIT_TITLE = re.compile(r"\s+(?:—|–|-|\||@|at)\s+|,\s+")
+
+
+def _ym(s: str) -> str | None:
+    s = s.strip().lower()
+    if s in ("present", "current", "now", "today", "heute", "ongoing"):
+        return None
+    if m := re.fullmatch(r"([a-z]{3})[a-z]*\.?\s+(\d{4})", s):
+        return f"{m.group(2)}-{_MON.get(m.group(1), 1):02d}"
+    if m := re.fullmatch(r"(\d{1,2})/(\d{4})", s):
+        return f"{m.group(2)}-{int(m.group(1)):02d}"
+    return s if re.fullmatch(r"\d{4}", s) else None
+
+
+def _entries(lines: list[str]) -> tuple[list[dict[str, Any]], list[str]]:
+    """Group a section into entries: a header line ending in a date range, then context / bullet lines.
+    Wrapped bullet lines are joined to their bullet. Lines before the first header are returned as leftovers."""
+    entries: list[dict[str, Any]] = []
+    left: list[str] = []
+    for ln in lines:
+        if m := _RANGE.search(ln):
+            head = ln[:m.start()].strip(" ,|•–—-")
+            entries.append({"head": head, "line": ln, "start": _ym(m.group(1)), "end": _ym(m.group(2)),
+                            "context": [], "bullets": []})
+        elif not entries:
+            left.append(ln)
+        elif _BULLET.match(ln):
+            entries[-1]["bullets"].append(_BULLET.sub("", ln))
+        elif entries[-1]["bullets"]:
+            entries[-1]["bullets"][-1] += " " + ln
+        else:
+            entries[-1]["context"].append(ln)
+    return entries, left
+
+
+def _experience(e: dict[str, Any]) -> dict[str, Any] | None:
+    parts = [x.strip() for x in _SPLIT_TITLE.split(e["head"], maxsplit=1) if x.strip()]
+    if len(parts) != 2:
+        return None
+    data: dict[str, Any] = {"title": parts[0][:150], "employer": parts[1][:150], "start": e["start"], "end": e["end"],
+                            "responsibilities": [b[:400] for b in e["bullets"]]}
+    if e["context"]:
+        ctx = " ".join(e["context"])
+        if "•" in ctx:
+            desc, loc = ctx.rsplit("•", 1)
+            data["location"], data["employer_description"] = loc.strip()[:120], desc.strip()[:200]
+        else:
+            data["employer_description"] = ctx[:200]
+    if data["start"] is None:
+        return None
+    return {"category": "experience", "data": data, "source_quote": e["line"][:200], "confidence": 0.55}
+
+
+def _education(e: dict[str, Any]) -> dict[str, Any]:
+    data: dict[str, Any] = {"degree": e["head"][:200], "start": e["start"], "end": e["end"]}
+    ctx = " ".join(e["context"] + e["bullets"])
+    if ctx:
+        inst = re.split(r"\s*[•|]\s*", ctx)[0].strip()
+        if inst:
+            data["institution"] = inst[:200]
+        if g := re.search(r"\b(?:c?gpa|grade|note)\s*:?\s*([\d.,]+\s*(?:/\s*[\d.,]+)?)", ctx, re.I):
+            data["grade"] = g.group(1).strip()
+    return {"category": "education", "data": data, "source_quote": e["line"][:200], "confidence": 0.55}
+
+
+def _skills(lines: list[str]) -> list[dict[str, Any]]:
+    """'Label: a, b, c' lines; a line without a label continues the previous one (PDF line wrap)."""
+    groups: list[list[str]] = []
+    for ln in lines:
+        if re.match(r"^[^,:]{2,40}:\s", ln) or not groups:
+            groups.append([ln])
+        else:
+            groups[-1].append(ln)
+    out = []
+    for g in groups:
+        joined = " ".join(g)
+        label, body = (joined.split(":", 1) + [""])[:2] if re.match(r"^[^,:]{2,40}:", joined) else ("", joined)
+        if not body:
+            body, label = label, ""
+        low = label.lower()
+        kind = "tool" if "tool" in low else "technical" if re.search(r"tech|ai|program|software|it\b", low) \
+            else "soft" if "soft" in low else "domain" if label else "technical"
+        for tok in re.split(r"[,;|•·]", body):
+            tok = tok.strip(" -*\t.")
+            if 1 < len(tok) <= 60:
+                out.append({"category": "skill", "data": {"name": tok, "kind": kind}, "source_quote": tok,
+                            "confidence": 0.5})
+    return out
 
 
 def heuristic_extract(text: str) -> list[dict[str, Any]]:
-    """Low-confidence fallback when no LLM is available. Deliberately conservative."""
+    """Fallback when no LLM is available. Conservative: every item quotes the document and must be verified.
+
+    Recognises the common CV layout - a header 'Title — Employer  Mon YYYY – Mon YYYY' followed by bullet points,
+    degree lines with a date range followed by the institution, and 'Label: skill, skill' lines."""
     items: list[dict[str, Any]] = []
+    raw_lines = [ln.strip() for ln in text.splitlines()]
+    lines = [ln for ln in raw_lines if ln]
+    first = next((ln for ln in lines[:3] if re.fullmatch(r"[A-Za-zÀ-ÿ'.-]+(?:\s+[A-Za-zÀ-ÿ'.-]+){1,3}", ln)), None)
+    if first and not HEADINGS_RX.fullmatch(first.lower()):
+        items.append({"category": "personal", "data": {"field": "name", "value": first.title() if first.isupper() else first},
+                      "source_quote": first, "confidence": 0.5})
     if m := EMAIL.search(text):
         items.append({"category": "personal", "data": {"field": "email", "value": m.group(0)},
                       "source_quote": m.group(0), "confidence": 0.9})
@@ -97,33 +201,42 @@ def heuristic_extract(text: str) -> list[dict[str, Any]]:
             items.append({"category": "personal", "data": {"field": "phone", "value": m.group(0).strip()},
                           "source_quote": m.group(0).strip(), "confidence": 0.6})
             break
-    # section splitting
-    lines = [ln.strip() for ln in text.splitlines()]
-    section = None
+    # split into sections
+    sections: list[tuple[str | None, list[str]]] = [(None, [])]
     for ln in lines:
-        if not ln:
-            continue
         head = ln.lower().strip(":").strip()
         matched = next((c for c, rx in HEADINGS.items() if len(head) < 40 and re.fullmatch(rx, head)), None)
         if matched:
-            section = matched
-            continue
+            sections.append((matched, []))
+        else:
+            sections[-1][1].append(ln)
+    key = {"experience": "title", "education": "degree", "project": "name", "certification": "name"}
+    for section, body in sections:
         if section == "skill":
-            for tok in re.split(r"[,;|•·]", ln.split(":", 1)[-1]):
-                tok = tok.strip(" -*\t")
-                if 1 < len(tok) <= 40:
-                    items.append({"category": "skill", "data": {"name": tok, "kind": "technical"},
-                                  "source_quote": tok, "confidence": 0.45})
+            items += _skills(body)
         elif section == "language":
-            m = re.match(r"([A-Za-zÄÖÜäöü]+)\s*[:\-–(]\s*([A-Za-z0-9 ]+)", ln)
-            if m:
-                items.append({"category": "language", "data": {"name": m.group(1), "proficiency": m.group(2).strip(" )")},
-                              "source_quote": ln, "confidence": 0.5})
-        elif section in ("experience", "education", "project", "certification") and len(ln) > 8:
-            # unstructured: keep the raw line for the user to structure/verify
-            key = {"experience": "title", "education": "degree", "project": "name", "certification": "name"}[section]
-            items.append({"category": section, "data": {key: ln[:200], "needs_structuring": True},
-                          "source_quote": ln[:200], "confidence": 0.2})
+            for ln in body:
+                if m := re.match(r"([A-Za-zÄÖÜäöü]+)\s*[:\-–(]\s*([A-Za-z0-9 ]+)", ln):
+                    items.append({"category": "language", "data": {"name": m.group(1), "proficiency": m.group(2).strip(" )")},
+                                  "source_quote": ln, "confidence": 0.5})
+        elif section in ("experience", "education"):
+            entries, left = _entries(body)
+            for e in entries:
+                it = _experience(e) if section == "experience" else _education(e)
+                if it:
+                    items.append(it)
+                else:  # could not split title/employer: keep the raw line for the user to structure
+                    items.append({"category": section, "data": {key[section]: e["line"][:200], "needs_structuring": True},
+                                  "source_quote": e["line"][:200], "confidence": 0.2})
+            for ln in left:
+                if len(ln) > 8:
+                    items.append({"category": section, "data": {key[section]: ln[:200], "needs_structuring": True},
+                                  "source_quote": ln[:200], "confidence": 0.2})
+        elif section in ("project", "certification"):
+            for ln in body:
+                if len(ln) > 8:
+                    items.append({"category": section, "data": {key[section]: _BULLET.sub("", ln)[:200], "needs_structuring": True},
+                                  "source_quote": _BULLET.sub("", ln)[:200], "confidence": 0.2})
     return items
 
 
@@ -246,7 +359,7 @@ def refresh_missing_info(db: Session) -> int:
     if not by_cat.get("education"):
         msgs.append(("No education in profile yet", []))
     if not by_cat.get("language"):
-        msgs.append(("No languages listed - important for German job market (state German/English level)", []))
+        msgs.append(("No languages listed - add the languages you speak and your level (e.g. English: fluent, Urdu: native)", []))
     for e in by_cat.get("experience", []):
         if e.data.get("needs_structuring"):
             msgs.append((f"Experience line needs structuring (employer, title, dates): '{str(e.data.get('title'))[:60]}'", [e.id]))
