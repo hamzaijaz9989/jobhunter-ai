@@ -138,7 +138,8 @@ def ai_body(msg: EmailMessage, ctx: dict[str, Any], vp) -> tuple[dict[str, Any],
         body=(msg.body_text or "")[:8000], job=f"{job.title} at {job.company}" if job else "(not linked)",
         answers=json.dumps([{"id": f"answer:{a.id}", "question": a.question, "answer": a.answer} for a in ctx["answers"]],
                            ensure_ascii=False),
-        items=json.dumps(items, ensure_ascii=False, default=str)[:20000]), max_tokens=2000, expect_json=True)
+        items=json.dumps(items, ensure_ascii=False, default=str)[:20000]), max_tokens=2000, allow_local=False,
+        expect_json=True)
     return res.json(), f"ai:{res.provider}:{res.model}"
 
 

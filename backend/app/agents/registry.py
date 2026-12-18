@@ -7,7 +7,8 @@ from app.agents.base import Agent, AgentContext, PlannedAgent
 from app.agents.application_agents import ApplicationAgent, CoverLetterAgent, GmailIntelligenceAgent
 from app.agents.company_agent import CompanyInvestigationAgent
 from app.agents.intelligence_agents import (ApplicationAnalyticsAgent, CareerDevelopmentAgent,
-                                            InterviewPrepAgent, MockCoachAgent, ReplySendAgent)
+                                            InterviewPrepAgent, MockCoachAgent, ReplyDraftAgent,
+                                            ReplySendAgent)
 from app.agents.discovery_agents import (DuplicateDetectionAgent, JobDiscoveryAgent, JobFreshnessAgent,
                                          JobMatchingAgent)
 from app.agents.profile_agent import ProfileIntelligenceAgent
@@ -61,6 +62,7 @@ _AGENTS: dict[str, Agent] = {a.name: a for a in [
     _planned("linkedin_recruiter", "LinkedIn Recruiter Opportunity Agent", 6, "Turns user-provided recruiter posts into opportunities; never invents recipients."),
     InterviewPrepAgent(),
     MockCoachAgent(),
+    ReplyDraftAgent(),
     ReplySendAgent(),
     CareerDevelopmentAgent(),
     ApplicationAnalyticsAgent(),

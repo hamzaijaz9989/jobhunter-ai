@@ -84,7 +84,7 @@ export default function Inbox() {
 }
 
 type Draft = { id: number; to: string; subject: string; body: string; attach_resume: boolean; generation_method: string
-  qa_report: { sentences_removed: number; issues?: { text: string; problems: string[] }[]; warnings?: string[]; asked?: string[]; answers_used?: string[] }
+  qa_report: { ai_pending?: boolean; sentences_removed: number; issues?: { text: string; problems: string[] }[]; warnings?: string[]; asked?: string[]; answers_used?: string[] }
   status: string; approved: boolean; placeholders: string[]; error: string | null; sent_at: string | null }
 
 function Reply({ msg }: { msg: Msg }) {
@@ -109,6 +109,7 @@ function Reply({ msg }: { msg: Msg }) {
         {d && v && <>
           {d.status === 'sent' && <div className="banner ok">Sent {fmtTime(d.sent_at)} to {d.to}.</div>}
           {d.error && <div className="banner err">{d.error}</div>}
+          {d.qa_report.ai_pending && <div className="banner info">The AI version is being written (it replaces this plain draft unless you edit it first; needs JobHunter started).</div>}
           {d.qa_report.warnings?.map((w, i) => <div key={i} className="banner warn">{w}</div>)}
           <div className="faint">To: <b>{d.to}</b> · {d.generation_method === 'template' ? 'plain reply' : d.generation_method}{d.qa_report.sentences_removed > 0 && ` · ${d.qa_report.sentences_removed} unsupported sentence(s) removed`}{d.qa_report.answers_used?.length ? ` · your answers used: ${d.qa_report.answers_used.join(', ')}` : ''}</div>
           <input className="input" value={v.subject} disabled={d.status === 'sent'} onChange={e => setEdit({ ...v, subject: e.target.value })} />

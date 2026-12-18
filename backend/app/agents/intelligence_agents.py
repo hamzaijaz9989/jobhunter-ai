@@ -274,3 +274,39 @@ class ReplySendAgent(Agent):
             audit("agent:gmail_reply", "reply.sent", f"reply:{d.id}", {"to": to, "gmail_id": sent.get("id")}, db=s)
         notify("Reply sent", f"To {to}", kind="application", link="/inbox")
         return ReplyOut(draft_id=inp.draft_id, status="sent")
+
+
+class ReplyDraftIn(BaseModel):
+    draft_id: int
+    base: str  # snapshot of the plain draft; if you edited it meanwhile, your text is kept
+
+
+class ReplyDraftAgent(Agent):
+    name = "reply_draft"
+    title = "Recruiter Reply Writer"
+    responsibility = ("Writes a reply to a recruiter e-mail from your verified facts and standard answers; every "
+                      "sentence is fact-checked, open questions become [placeholders]. Never sends.")
+    phase = 8
+    input_model = ReplyDraftIn
+    output_model = ReplyOut
+
+    def run(self, ctx: AgentContext, inp: ReplyDraftIn) -> ReplyOut:  # type: ignore[override]
+        from app.services import replies as R
+        from app.services.profile import verified_profile
+        with session_scope() as s:
+            d = s.get(ReplyDraft, inp.draft_id)
+            if not d or d.status != "draft":
+                return ReplyOut(draft_id=inp.draft_id, status="skipped", message="draft no longer open")
+            m = s.get(EmailMessage, d.email_id)
+            data = R.build(s, m, verified_profile(s), use_ai=True)
+        with session_scope() as s:
+            d = s.get(ReplyDraft, inp.draft_id)
+            if d.status != "draft" or R.snapshot(d) != inp.base:  # you edited it meanwhile: keep your text
+                d.qa_report = {**(d.qa_report or {}), "ai_pending": False}
+                return ReplyOut(draft_id=d.id, status="skipped", message="you edited the draft; kept your text")
+            if data["generation_method"] == "template":  # AI unavailable: keep the plain draft, show why
+                d.qa_report = {**data["qa_report"], "ai_pending": False}
+                return ReplyOut(draft_id=d.id, status="plain", message="; ".join(data["qa_report"].get("warnings", [])))
+            for k, v in data.items():
+                setattr(d, k, v)
+        return ReplyOut(draft_id=inp.draft_id, status="drafted")

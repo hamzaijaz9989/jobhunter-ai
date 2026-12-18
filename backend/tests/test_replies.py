@@ -102,6 +102,11 @@ def test_edit_withdraws_approval_and_ai_draft_is_fact_checked(client, vp, monkey
         ans = s.query(SavedAnswer).filter_by(answer="Monday 11:00 PKT").one().id
     reply = reply.replace('"source_ids": [1]', f'"source_ids": [{exp}]').replace("answer:1", f"answer:{ans}")
     d = client.post(f"/api/inbox/{mid}/reply", json={"use_ai": True}).json()
+    assert d["generation_method"] == "template" and d["qa_report"]["ai_pending"]  # plain draft at once
+    client.post("/api/system/start")
+    assert _wait(client, d["task_id"])["result"]["status"] == "drafted"
+    client.post("/api/system/stop", json={"reason": "test"})
+    d = client.get(f"/api/inbox/{mid}/replies").json()[0]
     assert d["generation_method"] == "ai:gemini:m"
     assert "shipment tracking" in d["body"] and "Monday 11:00 PKT" in d["body"]
     assert "Google" not in d["body"] and "accept" not in d["body"].lower()
@@ -123,3 +128,16 @@ def test_no_reply_senders_are_refused(client, vp, engine_stopped):  # noqa: F811
     assert r.status_code == 400 and "does not accept replies" in r.json()["detail"]
     with session_scope() as s:
         assert s.query(Application).count() >= 1
+
+
+def test_your_edit_wins_over_a_pending_ai_rewrite(client, vp, monkeypatch, engine_stopped):  # noqa: F811
+    mid, _ = _mail(gid="in-race")
+    monkeypatch.setattr("app.llm.router.complete", lambda *a, **k: LLMResult(
+        '{"sentences": [{"text": "Thank you for the invitation.", "source_ids": []}]}', "gemini", "m", 1))
+    d = client.post(f"/api/inbox/{mid}/reply", json={"use_ai": True}).json()  # engine stopped: AI task waits
+    mine = "Hello Anna,\n\nThank you - Monday at 11:00 PKT works for me.\n\nRobin Tester"
+    assert client.put(f"/api/replies/{d['id']}", json={"body": mine}).json()["body"] == mine
+    client.post("/api/system/start")
+    assert _wait(client, d["task_id"])["result"]["status"] == "skipped"
+    client.post("/api/system/stop", json={"reason": "test"})
+    assert client.get(f"/api/inbox/{mid}/replies").json()[0]["body"] == mine

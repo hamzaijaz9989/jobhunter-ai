@@ -179,7 +179,7 @@ def draft_reply(mid: int, body: ReplyReq, db: Session = Depends(get_db)):
         raise HTTPException(400, "only received e-mails with a sender address can be answered")
     if re.search(r"(?i)no-?reply|do-?not-?reply|mailer-daemon|notifications?@", m.from_addr):
         raise HTTPException(400, f"{m.from_addr} does not accept replies - answer through the link in the e-mail instead")
-    data = build(db, m, verified_profile(db), body.use_ai)
+    data = build(db, m, verified_profile(db), use_ai=False)  # instant plain draft; AI version follows as a task
     d = db.scalar(select(ReplyDraft).where(ReplyDraft.email_id == mid, ReplyDraft.status.in_(["draft", "approved", "failed"]))
                   .order_by(ReplyDraft.id.desc()))
     if not d:
@@ -189,8 +189,15 @@ def draft_reply(mid: int, body: ReplyReq, db: Session = Depends(get_db)):
         setattr(d, k, v)
     d.status, d.approved_at, d.approval_snapshot, d.error = "draft", None, None, None
     db.flush()
-    audit("user", "reply.draft", f"email:{mid}", {"method": d.generation_method}, db=db)
-    return _reply(d)
+    out = _reply(d)
+    if body.use_ai:
+        from app.services.replies import snapshot
+        tid, _ = engine.enqueue("reply_draft", {"draft_id": d.id, "base": snapshot(d)}, priority=40, max_attempts=1,
+                                idempotency_key=f"reply_draft:{d.id}:{utcnow().isoformat()}", db=db)
+        d.qa_report = {**(d.qa_report or {}), "ai_pending": True}
+        out = {**_reply(d), "task_id": tid, "engine": engine.state}
+    audit("user", "reply.draft", f"email:{mid}", {"method": d.generation_method, "ai": body.use_ai}, db=db)
+    return out
 
 
 @router.get("/inbox/{mid}/replies")
@@ -213,6 +220,8 @@ def edit_reply(rid: int, body: ReplyEdit, db: Session = Depends(get_db)):
     for k, v in body.model_dump(exclude_none=True).items():
         setattr(d, k, v)
     d.status, d.approved_at, d.approval_snapshot = "draft", None, None  # an edit withdraws the approval
+    if (d.qa_report or {}).get("ai_pending"):
+        d.qa_report = {**d.qa_report, "ai_pending": False}  # your text wins over a pending AI rewrite
     db.flush()
     return _reply(d)
 
