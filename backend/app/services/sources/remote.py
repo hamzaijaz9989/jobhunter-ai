@@ -31,6 +31,15 @@ def open_to(restriction: str | None, words: tuple[str, ...] = OPEN_TO_PK) -> boo
     return not low or any(w in low for w in words)
 
 
+def _where(names: list[str]) -> str:
+    if not names:
+        return "Remote (worldwide)"
+    if len(names) <= 4:
+        return f"Remote ({', '.join(names)})"
+    pk = " incl. Pakistan" if any("pakistan" in n.lower() for n in names) else ""
+    return f"Remote ({len(names)} countries{pk})"
+
+
 class RemotivePlugin(SourcePlugin):
     kind = "remotive"
     label = "Remotive (remote jobs)"
@@ -77,15 +86,15 @@ class HimalayasPlugin(SourcePlugin):
     compliance = ("Official free public API (himalayas.app/jobs/api/search, no key). Apply links are used unchanged "
                   "and each job links to Himalayas. Nothing is republished.")
     config_fields = [_COUNTRY_FIELD, {"key": "pages", "label": "Result pages per keyword (20 each)", "required": False,
-                                      "placeholder": "2", "pattern": r"[1-5]"}]
+                                      "placeholder": "1", "pattern": r"[1-5]"}]
     default_rate_limit_s = 3.0
     can_verify = True
 
     def search(self, http: Http, config: dict[str, Any], q: SearchQuery, secrets: dict[str, str]) -> FetchResult:
         country = (config.get("country") or "PK").upper()
         out: dict[str, Listing] = {}
-        for kw in (q.keywords or [""])[:6]:
-            for page in range(1, int(config.get("pages", 2)) + 1):
+        for kw in (q.keywords or [""])[:12]:  # every title of the profile (max 12); results cached by Himalayas
+            for page in range(1, int(config.get("pages", 1)) + 1):
                 params: dict[str, Any] = {"country": country, "sort": "recent", "page": page}
                 if kw:
                     params["q"] = kw
@@ -109,7 +118,7 @@ class HimalayasPlugin(SourcePlugin):
                     out[guid] = Listing(
                         external_id=guid, title=it.get("title", ""), company=it.get("companyName", ""),
                         url=guid if guid.startswith("http") else None, apply_url=it.get("applicationLink"),
-                        location="Remote" + (f" ({', '.join(names)})" if names else " (worldwide)"), remote="remote",
+                        location=_where(names), remote="remote",
                         description=html_to_text(it.get("description") or it.get("excerpt")), posted_at=posted,
                         employment_type=it.get("employmentType"), salary=sal,
                         raw={**{k: v for k, v in it.items() if k != "description"}, "source_credit": "Himalayas"})

@@ -64,3 +64,9 @@ def test_german_sources_start_off_pakistan_sources_on():
     from app.services.sources import BUILTIN_SOURCES
     on = {k: en for k, _kind, _n, en, _c in BUILTIN_SOURCES}
     assert on["remotive"] and on["himalayas"] and not on["bundesagentur"] and not on["arbeitnow"]
+
+
+def test_long_country_lists_are_shortened():
+    from app.services.sources.remote import _where
+    assert _where([]) == "Remote (worldwide)" and _where(["Pakistan"]) == "Remote (Pakistan)"
+    assert _where(["India", "Pakistan", "Nepal", "Bhutan", "Fiji"]) == "Remote (5 countries incl. Pakistan)"
