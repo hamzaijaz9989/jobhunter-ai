@@ -152,3 +152,11 @@ Next: interview preparation, career recommendations, analytics; LinkedIn recruit
 ## Test summary
 
 `backend: 60 passed` (`python -m pytest -q`). Frontend: type-checked production build.
+
+## Pakistan focus (2026-12-18)
+
+| Item | State | Notes |
+|---|---|---|
+| Job search sources for Pakistan: Remotive, Himalayas (official free APIs; remote jobs open to candidates in Pakistan) | ✅ tested with mocked replies (`tests/test_remote_sources.py`) | Remotive feed cached 5 h (their limit ~4/day); jobs link back to the source |
+| Bundesagentur, Arbeitnow (Germany) | parked: off by default, can be switched on again | |
+| Rozee.pk, Mustakbil, Bayt, Indeed Pakistan | link recognition + alert e-mails only | no public search API that allows automated use |

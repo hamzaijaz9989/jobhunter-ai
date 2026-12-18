@@ -326,6 +326,9 @@ def test_discovery_end_to_end(client, net, verified, engine_stopped):
     assert {"bundesagentur", "arbeitnow", "adzuna", "linkedin", "indeed", "stepstone", "xing", "wellfound", "rozee", "mustakbil", "bayt"} <= set(srcs)
     assert srcs["linkedin"]["plugin"]["access"] == "import_only" and not srcs["linkedin"]["plugin"]["can_search"]
     assert not srcs["adzuna"]["enabled"]
+    assert not srcs["bundesagentur"]["enabled"] and srcs["remotive"]["enabled"]  # Pakistan first; Germany later
+    for k in ("bundesagentur", "arbeitnow"):  # this test exercises the German sources: switch them on
+        assert client.patch(f"/api/sources/{srcs[k]['id']}", json={"enabled": True}).status_code == 200
 
     # a company board the user adds; plus a broken one to prove isolation
     gh = client.post("/api/sources", json={"kind": "greenhouse", "name": "E2E Corp", "config": {"board": "e2ecorp"}}).json()

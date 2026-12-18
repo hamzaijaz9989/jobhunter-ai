@@ -10,19 +10,23 @@ from typing import Any
 from app.services.sources.alerts import MARKETPLACES, CustomImportPlugin, ImportOnlyPlugin
 from app.services.sources.apis import AdzunaPlugin, ArbeitnowPlugin, BundesagenturPlugin
 from app.services.sources.base import SourcePlugin
+from app.services.sources.remote import HimalayasPlugin, RemotivePlugin
 from app.services.sources.boards import (AshbyPlugin, FeedPlugin, GreenhousePlugin, LeverPlugin, RecruiteePlugin,
                                          SmartRecruitersPlugin)
 
 PLUGINS: dict[str, SourcePlugin] = {p.kind: p for p in [
-    BundesagenturPlugin(), ArbeitnowPlugin(), AdzunaPlugin(),
+    RemotivePlugin(), HimalayasPlugin(), BundesagenturPlugin(), ArbeitnowPlugin(), AdzunaPlugin(),
     GreenhousePlugin(), LeverPlugin(), AshbyPlugin(), SmartRecruitersPlugin(), RecruiteePlugin(), FeedPlugin(),
     *[ImportOnlyPlugin(m) for m in MARKETPLACES.values()], CustomImportPlugin(),
 ]}
 
 # (key, kind, name, enabled, config). Seeded once; the user can disable/enable them.
 BUILTIN_SOURCES: list[tuple[str, str, str, bool, dict[str, Any]]] = [
-    ("bundesagentur", "bundesagentur", "Bundesagentur für Arbeit", True, {}),
-    ("arbeitnow", "arbeitnow", "Arbeitnow", True, {}),
+    # Pakistan & remote first; the German sources are kept but start switched off (enable them later).
+    ("remotive", "remotive", "Remotive (remote jobs)", True, {}),
+    ("himalayas", "himalayas", "Himalayas (remote jobs)", True, {"country": "PK"}),
+    ("bundesagentur", "bundesagentur", "Bundesagentur für Arbeit", False, {}),
+    ("arbeitnow", "arbeitnow", "Arbeitnow", False, {}),
     ("adzuna", "adzuna", "Adzuna", False, {"country": "de"}),
     *[(m.key, f"import:{m.key}", m.label, True, {}) for m in MARKETPLACES.values()],
     ("manual", "manual", "Manual entry", True, {}),
