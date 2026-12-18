@@ -169,8 +169,9 @@ class ApplicationAgent(Agent):
             A.mark(s, a, "preparing", "preparing documents")
             a.needs_you_reason, a.error = None, None
             job_id, method, url = job.id, a.method, a.target_url
-            resume_id = a.resume_id or (r.id if (r := A.latest_resume(s, job_id)) else None)
-            cover_id = a.cover_letter_id or (c.id if (c := A.latest_cover(s, job_id)) else None)
+            # preparing (again) attaches the NEWEST CV and cover letter made for this vacancy
+            resume_id = (r.id if (r := A.latest_resume(s, job_id)) else None) or a.resume_id
+            cover_id = (c.id if (c := A.latest_cover(s, job_id)) else None) or a.cover_letter_id
         if not resume_id:
             ctx.log("no resume for this vacancy yet - generating one", agent=self.name)
             resume_id = ResumeArchitectAgent().run(ctx, ResumeIn(job_id=job_id)).resume_id  # type: ignore[attr-defined]
