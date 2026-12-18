@@ -27,6 +27,19 @@ HEADER_NAME = "x-jobhunter-token"
 PUBLIC_PATHS = {"/api/health", "/api/session/exchange", "/docs", "/openapi.json", "/redoc", "/api/gmail/oauth/callback"}
 
 
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+       "connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; "
+       "frame-ancestors 'self'")
+LOOPBACK = {"127.0.0.1", "::1", "localhost"}
+
+
+def assert_local_bind(host: str, allow_network: bool) -> None:
+    """Refuse to listen beyond this computer unless you explicitly allowed it (JOBHUNTER_ALLOW_NETWORK=true)."""
+    if host not in LOOPBACK and not allow_network:
+        raise RuntimeError(f"JOBHUNTER_HOST={host} would expose JobHunter to the network. It binds to 127.0.0.1 by default; "
+                           "set JOBHUNTER_ALLOW_NETWORK=true only if you really want that.")
+
+
 def _token_path():
     return get_settings().data_dir / "api_token.txt"
 
@@ -74,6 +87,10 @@ class SecurityMiddleware(BaseHTTPMiddleware):
             q.append(now)
 
         resp = await call_next(request)
+        if path.startswith("/api"):
+            resp.headers.setdefault("Cache-Control", "no-store")  # personal data: keep it out of the browser cache
+        elif path not in ("/docs", "/redoc"):  # Swagger UI loads its own scripts from a CDN
+            resp.headers["Content-Security-Policy"] = CSP
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["X-Frame-Options"] = "SAMEORIGIN"  # PDF preview iframe
         resp.headers["Referrer-Policy"] = "no-referrer"

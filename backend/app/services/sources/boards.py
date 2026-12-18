@@ -2,7 +2,10 @@
 plus generic RSS/Atom feeds. These read one employer's own published openings."""
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # nosec B405 - types only; parsing goes through defusedxml
+
+import defusedxml.ElementTree as DET
+from defusedxml import DefusedXmlException
 from typing import Any
 
 from app.services.sources.base import (FetchResult, Http, Listing, SearchQuery, SourceError, SourcePlugin,
@@ -203,8 +206,8 @@ class FeedPlugin(SourcePlugin):
         if r.status_code >= 400:
             raise SourceError(f"feed returned HTTP {r.status_code}")
         try:
-            root = ET.fromstring(r.content)
-        except ET.ParseError as e:
+            root = DET.fromstring(r.content)  # defusedxml: no entity expansion / external entities
+        except (ET.ParseError, DefusedXmlException) as e:
             raise SourceError("not a valid RSS/Atom feed") from e
         ns = {"a": "http://www.w3.org/2005/Atom"}
         items = root.findall(".//item") or root.findall(".//a:entry", ns)

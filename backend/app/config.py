@@ -23,6 +23,7 @@ class Settings(BaseSettings):
 
     # Network -- bound to loopback by default. Never change without intent.
     host: str = "127.0.0.1"
+    allow_network: bool = False  # must be set explicitly to bind beyond loopback
     port: int = 8765
     allowed_hosts: list[str] = ["127.0.0.1", "localhost"]
 

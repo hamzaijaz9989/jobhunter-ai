@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.core.engine import engine
 from app.core.logs import activity, audit
 from app.db import get_db, utcnow
@@ -38,7 +39,8 @@ def _item(i: ProfileItem) -> dict[str, Any]:
 async def upload(file: UploadFile = File(...), kind: str = "resume", db: Session = Depends(get_db)):
     if kind not in DOC_KINDS:
         raise HTTPException(400, f"kind must be one of {DOC_KINDS}")
-    data = await file.read()
+    limit = get_settings().max_upload_mb * 1024 * 1024
+    data = await file.read(limit + 1)  # never buffer more than the limit
     try:
         validate_upload(file.filename or "upload", data)
     except UploadRejected as e:

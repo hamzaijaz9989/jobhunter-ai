@@ -60,3 +60,26 @@ def test_model_routing_validation(client):
     assert client.put("/api/settings/models", json={"reasoning": "bogus"}).status_code == 400
     r = client.put("/api/settings/models", json={"classification": "ollama:qwen2.5:3b"})
     assert r.status_code == 200 and r.json()["routing"]["classification"] == "ollama:qwen2.5:3b"
+
+
+def test_phase10_hardening(client):
+    """CSP on the dashboard, no caching of API data, bounded uploads, loopback-only binding."""
+    import pytest
+
+    from app.config import get_settings
+    from app.core.security import assert_local_bind
+
+    r = client.get("/api/overview")
+    assert r.headers["cache-control"] == "no-store" and r.headers["x-content-type-options"] == "nosniff"
+    page = client.get("/overview")
+    if page.status_code == 200:  # dashboard built
+        csp = page.headers["content-security-policy"]
+        assert "script-src 'self'" in csp and "object-src 'none'" in csp and "frame-ancestors 'self'" in csp
+    big = b"%PDF-" + b"0" * (get_settings().max_upload_mb * 1024 * 1024 + 10)
+    r = client.post("/api/profile/documents", files={"file": ("big.pdf", big, "application/pdf")}, data={"kind": "resume"})
+    assert r.status_code == 400 and "larger than" in r.json()["detail"]
+    for ok in ("127.0.0.1", "::1", "localhost"):
+        assert_local_bind(ok, False)
+    with pytest.raises(RuntimeError, match="expose JobHunter"):
+        assert_local_bind("0.0.0.0", False)
+    assert_local_bind("0.0.0.0", True)  # only with your explicit setting

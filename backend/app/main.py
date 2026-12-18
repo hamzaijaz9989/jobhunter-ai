@@ -24,6 +24,8 @@ FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     s = get_settings()
+    from app.core.security import assert_local_bind
+    assert_local_bind(s.host, s.allow_network)
     configure_logging()
     run_migrations()
     init_engine()
