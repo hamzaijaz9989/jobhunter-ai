@@ -44,7 +44,8 @@ class RemotivePlugin(SourcePlugin):
     kind = "remotive"
     label = "Remotive (remote jobs)"
     access = "api"
-    description = "Remote jobs worldwide. Only jobs open to candidates in Pakistan (worldwide / Asia / EMEA) are kept."
+    description = ("Remote jobs worldwide. Only jobs open to candidates in Pakistan (worldwide / Asia / EMEA) are kept. "
+                   "Note: the free public feed is a small sample (about a dozen listings), so it often finds nothing.")
     compliance = ("Official free public API (remotive.com/api/remote-jobs). Jobs link back to Remotive, which is "
                   "named as the source; the feed is read at most once per 5 hours (their limit: 4 a day).")
     default_rate_limit_s = 30.0

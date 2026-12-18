@@ -19,15 +19,15 @@ Legend: ✅ done & tested · 🟡 partial · ⬜ not started
 | System health (DB, n8n, Ollama, model keys) | ✅ | UI + launcher |
 | React dashboard: all 15 sections; unbuilt ones explicitly "Not yet implemented" | ✅ | Browser check |
 | Security: loopback, host check, session auth, DPAPI secrets, redaction, rate limit | ✅ | `test_security.py` (6 tests) |
-| Model router (Claude / Gemini / OpenAI / Ollama, fallback) | 🟡 | Routing + fallback logic built; **not yet tested against live APIs (no keys configured)** |
+| Model router (Claude / Gemini / OpenAI / Ollama, fallback) | ✅ | live with your Gemini key + local Ollama (2026-12-18); room for Gemini "thinking" tokens; empty or malformed-JSON replies fall through to the next model (`test_malformed_json_reply_falls_through_to_next_model`) |
 
-## Phase 2 — Professional Intelligence 🟡
+## Phase 2 — Professional Intelligence ✅
 
 | Item | Status | Evidence |
 |---|---|---|
 | Upload with validation (PDF/DOCX/TXT/MD) & SHA-256 dedupe | ✅ | `test_profile.py` |
 | Text extraction (pypdf, python-docx) | ✅ | DOCX/TXT tested; PDF path implemented, scanned PDFs flagged (no OCR) |
-| LLM structured extraction | 🟡 | Implemented; **needs an API key to exercise** |
+| LLM structured extraction | ✅ | run on your CV with Gemini: 34 facts proposed, 0 ungrounded; you verified 39 facts |
 | Heuristic fallback extraction | ✅ | tested, flagged low-confidence |
 | Grounding check (anti-fabrication) | ✅ | tested |
 | Consolidation: duplicates, conflicts, missing info | ✅ | tested |
@@ -35,14 +35,14 @@ Legend: ✅ done & tested · 🟡 partial · ⬜ not started
 | Verified-only master profile API | ✅ | tested |
 | Resume library with version history | ✅ | delivered in Phase 3 |
 
-## Phase 3 — Resume Creator ✅ (AI path 🟡)
+## Phase 3 — Resume Creator ✅
 
 | Item | Status | Evidence |
 |---|---|---|
 | Target vacancies (manual entry, original JD stored permanently) | ✅ | `POST /api/jobs`; Phase 4 discovery will fill the same table |
-| Vacancy analysis: required / preferred skills, seniority, years, language | ✅ heuristic · 🟡 LLM | heuristic tested; LLM path built, grounded (keywords must occur in JD), not exercised with a real key |
+| Vacancy analysis: required / preferred skills, seniority, years, language | ✅ | heuristic tested; LLM path grounded (keywords must occur in JD), used live with Gemini |
 | Resume assembly from verified facts only, relevance ranking | ✅ | `test_assemble_uses_only_verified`, unstructured facts skipped with a warning |
-| AI tailoring (rephrase + summary with per-sentence citations) | 🟡 | logic + sanitising tested with a simulated fabricating model; **not yet run against a real API key** |
+| AI tailoring (rephrase + summary with per-sentence citations) | ✅ | tested with a simulated fabricating model; run live with Gemini for CloudSEK (CV v2: 0 issues, 0 reverted; letter v4: 2 unsupported sentences removed) |
 | QA & Risk fact-checker (numbers, skills, names, citations, tampered titles/dates) | ✅ | `test_fact_check_reverts_fabrications`, lying-LLM test |
 | Style QA (clichés, repeated openers, long bullets, keyword stuffing) | ✅ | advisory warnings |
 | Templates: Modern, Classic, Compact; EN + DE headings | ✅ | rendered & visually checked in browser |
@@ -51,7 +51,7 @@ Legend: ✅ done & tested · 🟡 partial · ⬜ not started
 | Resume library: immutable files, unique names, versions, SHA-256, profile hash, traceable to vacancy | ✅ | tested |
 | Approve / archive / re-check facts / new version | ✅ | QA re-check flags resumes after a fact is rejected (tested) |
 | Resume Library UI with PDF preview, downloads, ATS + fact-check reports | ✅ | browser check on demo data |
-| Spelling/grammar check | ⬜ | no offline checker yet; planned via LLM review pass |
+| Spelling/grammar check | ✅ | report-only (never rewrites facts): offline checks + model proofreading whose findings must quote the document; shown next to each document (`tests/test_proofread.py`) |
 
 Known limitations: the deterministic (no-AI) mode reuses your verified wording and
 only reorders/selects it — it cannot write a summary unless your profile has a verified
@@ -151,7 +151,7 @@ Next: interview preparation, career recommendations, analytics; LinkedIn recruit
 
 ## Test summary
 
-`backend: 60 passed` (`python -m pytest -q`). Frontend: type-checked production build.
+`backend: 75 passed` (`python -m pytest -q`, 2026-12-18). Frontend: type-checked production build.
 
 ## Pakistan focus (2026-12-18)
 
@@ -160,3 +160,17 @@ Next: interview preparation, career recommendations, analytics; LinkedIn recruit
 | Job search sources for Pakistan: Remotive, Himalayas (official free APIs; remote jobs open to candidates in Pakistan) | ✅ tested with mocked replies (`tests/test_remote_sources.py`) | Remotive feed cached 5 h (their limit ~4/day); jobs link back to the source |
 | Bundesagentur, Arbeitnow (Germany) | parked: off by default, can be switched on again | |
 | Rozee.pk, Mustakbil, Bayt, Indeed Pakistan | link recognition + alert e-mails only | no public search API that allows automated use |
+| Job-board vacancies (Himalayas, Remotive) | apply yourself on the board, or paste the employer's own application page on the vacancy and JobHunter fills that form | job-board pages are never automated as employer forms (tested) |
+| Remotive | ✅ working, but its free public feed is only ~13 listings (checked live 2026-12-18) | finding 0 matches is normal |
+
+## Completion pass (2026-12-18)
+
+- Spelling/grammar check for CVs and cover letters (report-only).
+- Employer application page can be set on any vacancy (job-board listings → real employer form).
+- Preparing an application again attaches the newest CV and cover letter.
+- Malformed model JSON → next model is tried; Gemini thinking-token headroom (fixes empty replies).
+- Migration 0006 shortens long "Remote (55 countries…)" locations; pages stack on narrow windows.
+
+Still open in Phases 1–6 (need you, not code): Adzuna key (optional), Wikidata contact (optional),
+Gmail reconnect every 7 days while the OAuth app is in Testing mode.
+
