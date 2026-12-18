@@ -1,6 +1,6 @@
 # Implementation Status
 
-_Last updated: 2026-12-18 — end of Phase 9 (Advanced Intelligence); Phase 8 Gmail mostly done._
+_Last updated: 2026-12-18 — version 1.0: all ten phases complete._
 
 Legend: ✅ done & tested · 🟡 partial · ⬜ not started
 
@@ -168,9 +168,35 @@ your OAuth client (Testing mode refresh tokens expire after 7 days — reconnect
 Limits: industry is detected from keywords in the vacancy/company text (“Other / unclear” when nothing
 matches). With few applications the analytics are a log, not a verdict — the page says so.
 
-## Phase 10 ⬜ (Final Integration) · Phase 8 gap
+## Phase 8 completion — Recruiter reply drafts ✅
 
-Phase 8: reply drafts for recruiter e-mails (“prepare replies”) are not built yet.
+| Item | Status | Evidence |
+|---|---|---|
+| Draft a reply to a received e-mail; recipient fixed to its sender; no-reply senders refused | ✅ | `test_reply_needs_your_input_approval_and_is_sent_once_in_thread`, `test_no_reply_senders_are_refused` |
+| Plain reply at once; AI version as a task, sentences fact-checked against verified facts + your standard answers; accepting terms never drafted | ✅ | `test_edit_withdraws_approval_and_ai_draft_is_fact_checked` |
+| Questions only you can answer (times, salary, start date) become [placeholders]; approval refused until filled; standard answers fill them verbatim | ✅ | same tests |
+| Approval-controlled sending through Gmail, same thread (In-Reply-To), exactly once; edit withdraws approval; your edit wins over a pending AI rewrite; interrupted send never retried | ✅ | tests above + `test_your_edit_wins_over_a_pending_ai_rewrite` |
+| UI: Reply panel on the Inbox page | ✅ | browser check on demo data |
+
+## Phase 10 — Final Integration ✅
+
+| Item | Status | Evidence |
+|---|---|---|
+| Last placeholder agent replaced: LinkedIn Recruiter Opportunity agent (brief §14) from posts you paste; recipient only from the post text; job-seeker posts refused; e-mail channel proposed | ✅ | `test_recruiter_posts.py` (2) + browser check |
+| End-to-end test through every phase (match → documents → approval → Gmail send → frozen record → recruiter reply → status → interview prep → reply → analytics → backup → STOP/START without reprocessing) | ✅ | `test_end_to_end.py::test_whole_journey` |
+| Performance at volume (6,000 vacancies, 1,500 companies, 400 applications, 3,000 e-mails): every dashboard request < 0.4 s; Career Recommendations 42 s → 3 s first load, 34 ms cached; system status 0.7 s → 9 ms | ✅ | benchmark on fictional data in a scratch folder (DEVELOPMENT.md) |
+| Security review: git history scan, `pip-audit`, `npm audit`, `bandit`, manual review; fixes: defusedxml, CSP, no-store, bounded uploads, loopback bind guard | ✅ | SECURITY.md "Security review"; `test_phase10_hardening` |
+| Robustness fixes found on the way: reply draft could stay "sending" after a failed pre-send step; recording a sent e-mail crashed if a sync had already stored it (also for applications) | ✅ | covered by reply + end-to-end tests |
+| Backup: verified ZIP from Settings or the Control Center, no secrets, manual restore documented | ✅ | `test_backup_contains_data_but_no_secrets` + browser check |
+| Documentation: README, ARCHITECTURE, CONFIGURATION (replies, backup/restore, ALLOW_NETWORK), DEVELOPMENT (all suites, tooling, performance), SECURITY (review), this file; version 1.0.0 | ✅ | |
+
+## Not available / your decisions
+
+* LinkedIn, Indeed, StepStone, XING, Wellfound: no automated access by design (their terms) — job-alert
+  e-mail import and manual application with prepared documents instead.
+* Cloudflare / CAPTCHA pages are always handed to you.
+* Gmail is untested against the live Google service for *sending replies* until you use it (mocked in tests);
+  the live connection and inbox sync were checked earlier.
 
 ## What you need to configure
 
@@ -185,7 +211,7 @@ Phase 8: reply drafts for recruiter e-mails (“prepare replies”) are not buil
 
 ## Test summary
 
-`backend: 82 passed` (`python -m pytest -q`, 2026-12-18). Frontend: type-checked production build.
+`backend: 91 passed` (`python -m pytest -q`, 2026-12-18). Frontend: type-checked production build.
 
 ## Pakistan focus (2026-12-18)
 

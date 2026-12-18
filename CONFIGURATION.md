@@ -6,7 +6,8 @@ Copy `.env.example` to `.env`. All keys are prefixed `JOBHUNTER_`:
 
 | Key | Default | Notes |
 |---|---|---|
-| `HOST` | `127.0.0.1` | Loopback only. Do not change without a deliberate decision. |
+| `HOST` | `127.0.0.1` | Loopback only. Any other value is refused at startup unless `ALLOW_NETWORK=true`. |
+| `ALLOW_NETWORK` | `false` | Explicit opt-in to listen beyond this computer. Leave it off. |
 | `PORT` | `8765` | Launcher reads `JOBHUNTER_PORT` too. |
 | `DATA_DIR` | `<project>/data` | DB, uploads, generated documents, logs, secrets. Git-ignored. |
 | `WORKER_CONCURRENCY` | `2` | Parallel agent tasks. |
@@ -93,3 +94,22 @@ Costs: none.
 Sign in to marketplaces in **Job Marketplace Management → Marketplace accounts → Open sign-in**. This opens your normal Chrome (your own profile and sign-ins), because Google and others refuse sign-in in a browser that software controls. JobHunter cannot read that window; you confirm with "I'm signed in". The automated window is used only for employer forms.
 Add other marketplaces there (domain, an example job link, optional job-id pattern with one
 `( )` group, alert e-mail senders).
+
+## 7. Recruiter replies (Gmail)
+
+Inbox → open an e-mail → **Draft a reply**. A plain reply appears at once; with an AI key an
+improved, fact-checked version replaces it a moment later (only while JobHunter is started, and only if
+you have not edited the draft). Save your **standard answers** (Applications page) for things recruiters
+ask often — availability, notice period, salary expectation — with keywords such as `available`,
+`notice`, `salary`; they are used verbatim. Everything else stays a `[placeholder]` you must fill before
+**Approve & send**.
+
+## 8. Backups and restore
+
+* **Back up**: Settings → Backups → *Back up now*, or *Back up my data* in the Control Center. Files go to
+  `data\backups\jobhunter-backup-YYYYMMDD-HHMMSS.zip` (database snapshot, uploads, documents, frozen
+  application records). Copy them to an external drive or cloud folder yourself if you want an off-site copy.
+* **Not included**: API keys, the Gmail connection, marketplace sign-ins (browser profile), logs.
+* **Restore** (manual, replaces your data): STOP JobHunter and close the Control Center → rename `data` to
+  e.g. `data-old` → create an empty `data` folder → unzip the backup into it → START. Then re-enter API keys
+  (Settings) and reconnect Gmail. Delete `data-old` only once everything looks right.

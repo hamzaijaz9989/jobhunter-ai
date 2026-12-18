@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Copy, MailPlus, Play, Plus, RefreshCw, ShieldCheck, Upload, XCircle } from 'lucide-react'
+import { Copy, MailPlus, Megaphone, Play, Plus, RefreshCw, ShieldCheck, Upload, XCircle } from 'lucide-react'
 import { api, type TaskRow } from '../api'
 import { usePoll } from '../hooks'
 import { useToast } from '../App'
@@ -10,17 +10,82 @@ type Summary = { by_status: Record<string, number>; by_freshness: Record<string,
 type Src = { key: string; name: string; enabled: boolean }
 const AGENTS = ['job_discovery', 'job_matching', 'job_freshness', 'duplicate_detection']
 
+type PostAnalysis = {
+  is_hiring: boolean; signals: string[]; titles: string[]; companies: { name: string; from: string }[]
+  emails: string[]; links: string[]; locations: string[]; missing: string[]; warnings: string[]
+}
+
+function RecruiterPost({ onDone }: { onDone: () => void }) {
+  const toast = useToast()
+  const [text, setText] = useState('')
+  const [url, setUrl] = useState('')
+  const [a, setA] = useState<PostAnalysis | null>(null)
+  const [f, setF] = useState({ poster: '', title: '', company: '', location: '', recipient: '' })
+  const [notHiring, setNotHiring] = useState(false)
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value })
+  const read = async () => {
+    try {
+      const r = await api.post<PostAnalysis>('/api/recruiter-posts/analyse', { text, post_url: url || null })
+      setA(r)
+      setF({ poster: f.poster, title: r.titles[0] ?? '', company: r.companies[0]?.name ?? '', location: r.locations.join(', '),
+             recipient: r.emails.length === 1 ? r.emails[0] : '' })
+    } catch (err) { toast.show((err as Error).message, true) }
+  }
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <div className="muted" style={{ fontSize: 12.5 }}>Copy a hiring post (&quot;We&apos;re hiring&hellip; send your CV to&hellip;&quot;) from LinkedIn or anywhere and paste it here. JobHunter never opens LinkedIn itself and only uses an e-mail address that is written in the post.</div>
+      <textarea className="input" rows={6} value={text} onChange={e => { setText(e.target.value); setA(null) }} placeholder="Paste the whole post" />
+      <div className="row wrap">
+        <input className="input" style={{ flex: 1, minWidth: 220 }} value={url} onChange={e => setUrl(e.target.value)} placeholder="Link to the post (optional)" />
+        <button className="btn btn-sm" disabled={text.trim().length < 20} onClick={read}>Read post</button>
+      </div>
+      {a && (
+        <div className="stack" style={{ gap: 8 }}>
+          {!a.is_hiring && <div className="banner warn">No hiring wording found in this post.</div>}
+          {a.warnings.map((w, i) => <div key={i} className="banner warn">{w}</div>)}
+          {a.missing.length > 0 && <div className="banner info">Not in the post: {a.missing.join(', ')}. Fill in what you know; leave the address empty if there is none.</div>}
+          {a.signals.length > 0 && <div className="muted" style={{ fontSize: 12 }}>Found: {a.signals.join(' · ')}{a.companies.some(c => c.from !== 'post text') ? ` · company ${a.companies.filter(c => c.from !== 'post text').map(c => `${c.name} (${c.from})`).join(', ')}` : ''}</div>}
+          <div className="grid g-2" style={{ gap: 8 }}>
+            <label className="field">Job title<input className="input" value={f.title} onChange={set('title')} /></label>
+            <label className="field">Company<input className="input" value={f.company} onChange={set('company')} /></label>
+            <label className="field">Location<input className="input" value={f.location} onChange={set('location')} /></label>
+            <label className="field">Posted by (optional)<input className="input" value={f.poster} onChange={set('poster')} placeholder="Recruiter's name" /></label>
+            <label className="field">Send application to
+              <select className="input" value={f.recipient} onChange={set('recipient')}>
+                <option value="">{a.emails.length ? '(choose an address from the post)' : '(no address in the post)'}</option>
+                {a.emails.map(e => <option key={e} value={e}>{e}</option>)}
+              </select>
+            </label>
+          </div>
+          {!a.is_hiring && <label className="row" style={{ gap: 6, fontSize: 13 }}><input type="checkbox" checked={notHiring} onChange={e => setNotHiring(e.target.checked)} />It is a vacancy, add it anyway</label>}
+          <div><button className="btn btn-primary btn-sm" disabled={f.title.trim().length < 2 || !f.company.trim() || (!a.is_hiring && !notHiring)} onClick={async () => {
+            try {
+              const r = await api.post<{ engine: string }>('/api/recruiter-posts', {
+                text, post_url: url || null, poster: f.poster || null, title: f.title, company: f.company,
+                location: f.location || null, recipient: f.recipient || null, confirm_not_hiring: notHiring })
+              toast.show(r.engine === 'running' ? 'Adding the vacancy and researching the company' : 'Queued - press Start and it is added')
+              onDone()
+            } catch (err) { toast.show((err as Error).message, true) }
+          }}>Add as vacancy</button></div>
+        </div>
+      )}
+      {toast.el}
+    </div>
+  )
+}
+
 function ImportPanel({ onDone }: { onDone: (id?: number) => void }) {
   const toast = useToast()
   const file = useRef<HTMLInputElement>(null)
   const [manual, setManual] = useState(false)
+  const [post, setPost] = useState(false)
   const [f, setF] = useState({ title: '', company: '', location: '', url: '', description: '' })
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value })
   return (
     <div className="card">
       <div className="card-head"><h3><MailPlus size={15} style={{ verticalAlign: -2 }} /> Import from LinkedIn, Indeed, StepStone, XING, Wellfound or anywhere else</h3></div>
       <div className="card-pad stack" style={{ gap: 10 }}>
-        <div className="muted" style={{ fontSize: 12.5 }}>These marketplaces offer no search API JobHunter may use, and it never scrapes or logs in to them. Upload a <b>job-alert email</b> they sent you (save it as <span className="mono">.eml</span>), or paste a listing. Gmail import follows in Phase 8.</div>
+        <div className="muted" style={{ fontSize: 12.5 }}>These marketplaces offer no search API JobHunter may use, and it never scrapes or logs in to them. Upload a <b>job-alert email</b> they sent you (save it as <span className="mono">.eml</span>), or paste a listing. With Gmail connected, alert e-mails are imported automatically.</div>
         <div className="row wrap">
           <input ref={file} type="file" accept=".eml,.html,.htm,.txt" style={{ display: 'none' }} onChange={async e => {
             const fl = e.target.files?.[0]; if (!fl) return
@@ -34,7 +99,9 @@ function ImportPanel({ onDone }: { onDone: (id?: number) => void }) {
           }} />
           <button className="btn" onClick={() => file.current?.click()}><Upload size={14} />Upload alert email</button>
           <button className="btn" onClick={() => setManual(!manual)}><Plus size={14} />Paste a listing</button>
+          <button className="btn" onClick={() => setPost(!post)}><Megaphone size={14} />Paste a recruiter post</button>
         </div>
+        {post && <RecruiterPost onDone={() => { setPost(false); setTimeout(() => onDone(), 2500) }} />}
         {manual && (
           <div className="stack" style={{ gap: 8 }}>
             <div className="grid g-2" style={{ gap: 8 }}>

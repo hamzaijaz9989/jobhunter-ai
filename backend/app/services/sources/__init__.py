@@ -30,6 +30,7 @@ BUILTIN_SOURCES: list[tuple[str, str, str, bool, dict[str, Any]]] = [
     ("adzuna", "adzuna", "Adzuna", False, {"country": "de"}),
     *[(m.key, f"import:{m.key}", m.label, True, {}) for m in MARKETPLACES.values()],
     ("manual", "manual", "Manual entry", True, {}),
+    ("recruiter_post", "recruiter_post", "Recruiter posts (LinkedIn etc.)", True, {}),
 ]
 
 
@@ -42,7 +43,18 @@ class ManualPlugin(SourcePlugin):
     can_search = False
 
 
+class RecruiterPostPlugin(SourcePlugin):
+    kind = "recruiter_post"
+    label = "Recruiter posts"
+    access = "import_only"
+    description = ("Hiring posts by recruiters and HR people (\"We're hiring...\", \"send your CV to...\") that you copy "
+                   "from LinkedIn or elsewhere into Job Discovery -> Recruiter post.")
+    compliance = "No LinkedIn access at all: only the text you paste. Recipients come only from that text."
+    can_search = False
+
+
 PLUGINS["manual"] = ManualPlugin()
+PLUGINS["recruiter_post"] = RecruiterPostPlugin()
 
 
 def get_plugin(kind: str) -> SourcePlugin:

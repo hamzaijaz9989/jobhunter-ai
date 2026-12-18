@@ -47,7 +47,7 @@ async def lifespan(_app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="JobHunter AI", version="0.6.0", lifespan=lifespan,
+    app = FastAPI(title="JobHunter AI", version="1.0.0", lifespan=lifespan,
                   description="Local-first AI job hunting system. All endpoints are loopback-only.")
     app.add_middleware(SecurityMiddleware)
     app.include_router(system.router)

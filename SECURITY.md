@@ -6,22 +6,24 @@ Single user on a personal Windows laptop. Main risks: other software / web pages
 same machine reaching the local API, credential leakage (Git, logs), malicious uploaded
 files, and the AI fabricating qualifications or acting without consent.
 
-## Controls in place (Phase 1–2)
+## Controls in place
 
 | Control | Implementation |
 |---|---|
-| Network exposure | Backend binds `127.0.0.1` only; n8n and Ollama already loopback-bound. |
+| Network exposure | Backend binds `127.0.0.1` only and **refuses to start** on any other address unless `JOBHUNTER_ALLOW_NETWORK=true` is set explicitly; n8n and Ollama already loopback-bound. |
 | DNS-rebinding defence | Host header must be `127.0.0.1`/`localhost`. |
 | Authentication | Every `/api` call needs the session cookie (HttpOnly, SameSite=Strict) or `X-JobHunter-Token`. Token in `data/api_token.txt`, exchanged once via the launcher URL, then stripped from the address bar. |
 | CSRF | SameSite=Strict cookie + JSON bodies. |
 | Credential storage | Windows DPAPI (`CryptProtectData`), user-bound, `data/secrets.bin`. API is write-only for values. |
 | Log hygiene | Keys named like key/token/secret/password/authorization/cookie are redacted before logging. |
-| Upload validation | Extension allow-list, magic-byte check, size limit, DOCX structure + macro + zip-bomb checks, filename sanitisation, content-addressed storage. |
+| Upload validation | Extension allow-list, magic-byte check, size limit (never buffers more than the limit), DOCX structure + macro + zip-bomb checks, filename sanitisation, content-addressed storage. |
 | Rate limiting | Per-route-group limit on mutating requests. |
-| Security headers | `nosniff`, `X-Frame-Options: DENY`, `no-referrer`. |
+| Security headers | Dashboard: Content-Security-Policy (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'self'`, no third-party origins). API: `Cache-Control: no-store` (personal data stays out of the browser cache). All: `nosniff`, `X-Frame-Options: SAMEORIGIN` (PDF preview), `no-referrer`. |
 | Audit trail | Append-only `audit_log` for secrets changes, uploads, profile verification, START/STOP. |
 | No autostart | Nothing is registered in Startup, Run keys or Task Scheduler. |
 | Git | `.gitignore` excludes `data/`, `.env`, secrets, OAuth files, DBs. |
+| Untrusted XML | Job-board RSS/Atom feeds are parsed with `defusedxml` (no entity expansion, no external entities). |
+| Backups | Verified ZIP in `data/backups/`; secrets, API token, browser profile and logs are never included; download path confined to that folder; never deleted automatically; restore is manual. |
 
 ## AI honesty controls
 
@@ -71,10 +73,27 @@ files, and the AI fabricating qualifications or acting without consent.
 * The OAuth callback is the only unauthenticated endpoint besides health; it accepts only
   a state it issued in the last 10 minutes, once.
 * Recipients come from the vacancy text, the sender of an e-mail you received, or you (with
-  a note on where you got it). JobHunter never sends anything except an application you approved.
+  a note on where you got it). JobHunter never sends anything except an application or reply you approved.
+* Replies: the recipient is fixed to the sender of the e-mail being answered (no-reply senders are refused);
+  AI sentences are fact-checked against your verified profile and standard answers; accepting offers or
+  terms is never drafted; [placeholders] block approval; approval is for the exact text (an edit withdraws
+  it); an interrupted send is marked "check Gmail's Sent folder" and never retried automatically.
 
 ## Known limitations
 
 * Data at rest (SQLite DB, uploaded documents) is protected by your Windows account and
   BitLocker if enabled — it is not separately encrypted.
 * Any process running as your Windows user can read `data/api_token.txt`.
+
+## Security review (Phase 10, 2026-12-18)
+
+| Check | Result |
+|---|---|
+| Git history (all commits): API keys, OAuth tokens, private keys, databases, CVs, personal e-mail/phone | none found; author is the GitHub no-reply address |
+| `pip-audit` (Python dependencies) | 0 known vulnerabilities |
+| `npm audit` (dashboard dependencies) | 0 known vulnerabilities |
+| `bandit -r app` (static analysis) | 1 medium (stdlib XML parsing of feeds) → fixed with `defusedxml`; 22 low reviewed: output escaping, labels flagged as "passwords", internal asserts, a fixed-argument `subprocess` call without shell that opens your own browser, best-effort cleanup `except: pass` |
+| Manual review | added CSP, `no-store` on API responses, bounded upload reads, loopback bind guard; confirmed host allow-list, HttpOnly/SameSite=Strict session, constant-time token check, OAuth state + PKCE, path confinement of every file download |
+
+Re-run: `cd backend; .venv\Scripts\python.exe -m pip_audit; .venv\Scripts\python.exe -m bandit -r app -q`
+and `cd frontend; npm audit`.

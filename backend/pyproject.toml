@@ -1,6 +1,6 @@
 [project]
 name = "jobhunter-backend"
-version = "0.1.0"
+version = "1.0.0"
 description = "JobHunter AI - local-first job hunting system (backend)"
 requires-python = ">=3.12"
 dependencies = [

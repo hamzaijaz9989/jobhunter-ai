@@ -58,8 +58,8 @@ States: `stopped → running → stopping → stopped`.
 ## Agent contract
 
 Each agent declares `name`, `responsibility`, `phase`, typed `input_model` /
-`output_model` (Pydantic), `validate_output()` and `requires_approval`. Agents for later
-phases are registered as `PlannedAgent`, shown as *planned* in the UI, and refuse to run.
+`output_model` (Pydantic), `validate_output()` and `requires_approval`. `PlannedAgent` remains as the
+extension point for future agents (shown as *planned*, refuses to run); in 1.0 every agent of the brief is implemented.
 
 | Agent | Phase | Status |
 |---|---|---|
@@ -67,10 +67,11 @@ phases are registered as `PlannedAgent`, shown as *planned* in the UI, and refus
 | Profile Intelligence | 2 | implemented |
 | Resume Architect, QA & Risk | 3 | implemented |
 | Job Discovery, Matching, Duplicate Detection, Freshness | 4 | implemented (exclusive group `jobs`: never run concurrently) |
+| LinkedIn Recruiter Opportunity (pasted posts) | 4 | implemented (`services/recruiter_posts.py`, `RecruiterPostAgent`) |
 | Company Investigation | 5 | implemented (exclusive group `companies`) |
 | Cover Letter, Application (approval-gated) | 6 | implemented |
 | Application CRM (frozen records, archive, search) | 7 | implemented (`services/crm.py`) |
-| Gmail Intelligence (approval-gated for sending) | 8 | implemented (inbox sync, classification, approved sending); reply drafts planned |
+| Gmail Intelligence, Reply Writer, Reply Sender (approval-gated) | 8 | implemented (`application_agents.py`, `intelligence_agents.py`) |
 | Interview Prep, Mock Coach, Career Development, Application Analytics | 9 | implemented (`intelligence_agents.py`) |
 
 ## Profile pipeline (Phase 2)
@@ -245,3 +246,31 @@ company + near-identical title from another listing unless you confirm it is a d
 - `services/career.py` — `evidence()` from relevant vacancies (match score ≥ 40, last N days) vs the verified
   profile; `advice()` keeps only recommendations citing evidence keys; stored in Setting `career_advice`.
 - API: `api/intelligence_api.py`. Migration 0008: `applications.experiment_tag`, `interview_preps`, `mock_attempts`.
+
+## Recruiter replies (Phase 8 completion)
+
+`services/replies.py` builds a reply to an `EmailMessage`: recipient = its sender; `template()` by classification;
+`ai_body()` + `fact_check()` (resume QA per sentence, sources = verified profile ids or `answer:<id>`);
+`PLACEHOLDER` marks what only you can decide. `ReplyDraft` (migration 0009) stores the draft with an approval
+snapshot (sha256 of recipient, subject, body, attachment flag). `ReplyDraftAgent` (task `reply_draft`) upgrades
+an unedited plain draft; `ReplySendAgent` (task `gmail_reply`) sends an approved, unchanged draft once, in the
+thread (`In-Reply-To` from the original Message-ID), and records it idempotently.
+
+## Final integration (Phase 10)
+
+* `services/backup.py`: SQLite online-backup snapshot + `uploads/`, `documents/`, `applications/` into a verified
+  ZIP under `data/backups/` (written as `.partial`, then renamed). `POST/GET /api/system/backup(s)`; launcher button.
+* Performance: `jd_analysis.find_terms` substring pre-check + cached regexes; `career.evidence_cached()` keyed by a
+  data fingerprint; health probes parallel + 10 s cache; analytics/interviews load status history in one query.
+* Security middleware: CSP for the dashboard, `no-store` for `/api`, `assert_local_bind()` at startup.
+
+## Recruiter post opportunities (brief §14)
+
+LinkedIn offers no API JobHunter may use and its terms forbid automated reading, so the input is the post text
+you paste (Job Discovery → *Paste a recruiter post*). `recruiter_posts.analyse()` is deterministic and read-only:
+hiring phrases, role titles, company candidates (an e-mail-domain guess is labelled as such), e-mail addresses,
+links, locations, what is missing, warnings (job-seeker posts, free-mail addresses). You confirm title, company and
+recipient; the recipient must be one of the addresses written in the post (checked in the API and again in the
+agent). `RecruiterPostAgent` stores the vacancy under source `recruiter_post` (de-duplicated by post text), scores
+it, queues company research; `applications.suggest()` then proposes an e-mail application to that address, which,
+like every application, is sent only after your approval.

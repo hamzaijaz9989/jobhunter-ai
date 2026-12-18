@@ -367,3 +367,77 @@ class JobFreshnessAgent(Agent):
                 j.freshness = freshness(j)
                 n += 1
         return FreshOut(recomputed=n, verified=verified, gone=gone, unverifiable=unverifiable)
+
+
+class RecruiterPostIn(BaseModel):
+    text: str
+    post_url: str | None = None
+    poster: str | None = None
+    title: str
+    company: str
+    location: str | None = None
+    recipient: str | None = None  # must appear in the post text
+    confirm_not_hiring: bool = False
+
+
+class RecruiterPostOut(BaseModel):
+    job_id: int
+    outcome: str
+    recipient: str | None
+    match_score: int | None
+    warnings: list[str]
+
+
+class RecruiterPostAgent(Agent):
+    name = "linkedin_recruiter"
+    title = "LinkedIn Recruiter Opportunity Agent"
+    responsibility = ("Turns a recruiter's hiring post you pasted into a vacancy: requirements, company, the application "
+                      "address from the post itself (never invented), match score, then company research. "
+                      "Never reads LinkedIn itself; applying still needs your approval.")
+    phase = 4
+    input_model = RecruiterPostIn
+    output_model = RecruiterPostOut
+
+    def run(self, ctx: AgentContext, inp: RecruiterPostIn) -> RecruiterPostOut:  # type: ignore[override]
+        from app.services import recruiter_posts as RP
+        from app.services.companies import refresh_job_risk
+
+        a = RP.analyse(inp.text, inp.post_url)
+        if not a["is_hiring"] and not inp.confirm_not_hiring:
+            raise PermanentError("This text does not look like a hiring post. Confirm it is one to add it anyway.")
+        rcpt = (inp.recipient or "").strip().lower() or None
+        if rcpt and rcpt not in a["emails"]:
+            raise PermanentError(f"{rcpt} is not written in the post. JobHunter only uses addresses from the post itself.")
+        if not rcpt and len(a["emails"]) == 1:
+            rcpt = a["emails"][0]
+        desc = RP.vacancy_text(inp.text, inp.post_url, inp.poster)
+        if rcpt:
+            desc += f"\n\nApplication e-mail (from the post): {rcpt}"
+        with session_scope() as s:
+            src = s.scalar(select(JobSource).where(JobSource.key == "recruiter_post"))
+            if src is None:
+                raise PermanentError("recruiter_post source missing - restart JobHunter once")
+            import hashlib
+            ext = "post:" + hashlib.sha256(" ".join(inp.text.lower().split()).encode()).hexdigest()[:24]
+            li = Listing(external_id=ext, title=inp.title.strip(), company=inp.company.strip(), url=inp.post_url,
+                         location=inp.location or ", ".join(a["locations"]) or None, description=desc,
+                         description_complete=True, apply_url=None if rcpt else (a["links"][0] if a["links"] else None),
+                         raw={"imported": "recruiter_post", "poster": inp.poster, "analysis": a})
+            outcome, job = upsert_listing(s, src, li, DedupeIndex.build(s))
+            s.flush()
+            refresh_job_risk(s, job)
+            vp = verified_profile(s)
+            profiles = list(s.scalars(select(SearchProfile).where(SearchProfile.enabled.is_(True))))
+            best: tuple[int | None, dict] = (None, {})
+            for sp in profiles or [None]:  # type: ignore[list-item]
+                sc, rep = score_job(job, vp, sp)
+                if best[0] is None or (sc is not None and sc > best[0]):
+                    best = (sc, rep)
+            job.match_score, job.match_report = best
+            jid, score = job.id, job.match_score
+        from app.core.engine import engine
+        engine.enqueue("company_investigation", {"pending": True}, idempotency_key=f"companies:after:{ctx.task_id}",
+                       priority=150, max_attempts=2)
+        notify("Recruiter post added", f"{inp.title} at {inp.company}" + (f" - apply to {rcpt}" if rcpt else ""),
+               kind="jobs", link="/discovery")
+        return RecruiterPostOut(job_id=jid, outcome=outcome, recipient=rcpt, match_score=score, warnings=a["warnings"])

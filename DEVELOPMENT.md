@@ -50,8 +50,21 @@ In dev, open `http://127.0.0.1:5173/?session=<token from data/api_token.txt>` on
 | `tests/test_applications.py` | form planning (no guessed salary/consent, saved answers), cover-letter fact-check, custom marketplace + no marketplace automation, **real headless Chrome** against a local form: prepare without sending, approval problems, submit with confirmation, CAPTCHA hand-over, unclear result, closed-window recovery, crash before submit; stale approval refused; Gmail OAuth/draft/send-after-approval/inbox sync with mocked Google |
 | `tests/test_discovery.py` | BA / Greenhouse / Lever / Ashby / RSS parsing (mock network), no retry on 403/CAPTCHA, 429 back-off, robots.txt, normalisation, cross-marketplace de-duplication (and different cities kept apart), expiry and re-listing, freshness buckets, explained match score, exclusions, German-language penalty, alert-email parsing (LinkedIn/Indeed/StepStone), end-to-end discovery through engine and API with a blocked source, board take-down detection, freshness verification, alert import + description paste + resume guard, manual-import de-duplication, retro duplicate merge, scheduler interval/idempotency, exclusive agent group |
 
+| `tests/test_crm.py` | frozen record + read-only archive + ZIP export, interview date with time zone, duplicates across marketplaces, search/filters |
+| `tests/test_intelligence.py` | analytics from status history, "not enough data" until 5 per variant, experiments; interview prep only after a response, auto-start, fact-checked AI answers; mock-interview feedback; career evidence and evidence-cited advice |
+| `tests/test_replies.py` | reply recipient = sender, placeholders block approval, standard answers used, Gmail send once in thread (In-Reply-To), edit withdraws approval, AI sentences fact-checked, your edit wins over a pending AI rewrite, no-reply senders refused |
+| `tests/test_recruiter_posts.py` | post analysis (titles, company, address, job-seeker posts, missing address), invented recipient refused, post → vacancy → e-mail channel to the post's address |
+| `tests/test_backup.py` | consistent DB snapshot + files, no secrets/token/browser profile, confined downloads |
+| `tests/test_end_to_end.py` | one vacancy through every phase: match → documents → approval → send → frozen record → recruiter reply → status → interview prep → reply → analytics → backup → STOP/START without reprocessing |
+
 Network: tests never touch the internet. `app.services.sources.base.transport_override`
 is set to an `httpx.MockTransport`; scheduled discovery is disabled via env in `conftest.py`.
+
+Security tooling (dev extras): `python -m pip_audit`, `python -m bandit -r app -q`; frontend `npm audit`.
+
+Performance: checked with 6,000 fictional vacancies, 1,500 companies, 400 applications and 3,000 e-mails in a
+scratch data dir — every dashboard request under ~0.4 s (Career Recommendations ~3 s on first load after the
+vacancies change, then cached).
 
 The launcher was additionally exercised end-to-end (real backend spawn, START, health
 agent, STOP/shutdown) with a headless script.

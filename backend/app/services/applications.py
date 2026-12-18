@@ -53,6 +53,9 @@ def recipients_in_vacancy(job: Job) -> list[str]:
 def suggest(job: Job) -> dict[str, Any]:
     """Recommend how to apply. You can always choose another channel."""
     url = job.apply_url or job.url
+    if getattr(job, "source", None) == "recruiter_post" and not job.apply_url and recipients_in_vacancy(job):
+        # the post asks for an e-mail application; the post link (e.g. LinkedIn) is only where you saw it
+        return {"method": "email", "target_url": job.url, "recipients": recipients_in_vacancy(job), "marketplace": None}
     if _on_job_board(url):  # Himalayas / Remotive pages: you click through to the employer yourself
         return {"method": "marketplace_manual", "target_url": job.url or url, "recipients": recipients_in_vacancy(job),
                 "marketplace": None}

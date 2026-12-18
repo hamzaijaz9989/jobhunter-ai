@@ -1,9 +1,10 @@
 # JobHunter AI
 
 A local-first, multi-agent job-hunting system: it builds a verified Master Professional
-Profile from your documents, and (in later phases) finds, scores and de-duplicates
-vacancies, researches companies, tailors ATS-friendly resumes, prepares applications
-for your approval, tracks every application immutably, and reads recruiter email.
+Profile from your documents, finds, scores and de-duplicates vacancies, researches companies,
+tailors ATS-friendly resumes and cover letters, prepares applications for your approval, tracks
+every application immutably, reads recruiter e-mail and drafts replies, prepares you for
+interviews, recommends what to learn, and measures what works. Version 1.0 (all ten phases).
 
 **Mission:** maximise genuine interviews, not application volume. Nothing is invented,
 nothing is sent or submitted without your explicit approval.
@@ -39,7 +40,8 @@ The dashboard opens at `http://127.0.0.1:8765`. Press **STOP JOBHUNTER** when do
    threshold). **Job Marketplace Management**: enable sources and add company career boards.
    Press **Start** — discovery runs now and then every 6 hours while JobHunter is running.
    LinkedIn / Indeed / StepStone / XING / Wellfound: upload their job-alert emails in
-   **Job Discovery → Import** (JobHunter never scrapes them).
+   **Job Discovery → Import** (JobHunter never scrapes them). Recruiter posts ("We're hiring… send your CV
+   to…"): **Paste a recruiter post** turns one into a vacancy with the address written in the post.
 7. **Company Research**: employers of relevant vacancies are checked automatically (website and
    Impressum, official register, domain age, fraud signs in the ad). Each vacancy shows a trust
    level; record your own LinkedIn / Handelsregister checks there. High-risk vacancies are
@@ -50,7 +52,18 @@ The dashboard opens at `http://127.0.0.1:8765`. Press **STOP JOBHUNTER** when do
    apply there yourself. Review every answer, confirm declarations, then **Approve and submit**.
    Save standard answers (notice period, start date, work permit) once on the Applications page.
 9. **Gmail** (Settings): connect with your own Google OAuth client (CONFIGURATION.md §5); the
-   Inbox then sorts recruiter replies and imports job-alert e-mails.
+   Inbox then sorts recruiter replies and imports job-alert e-mails. Open a recruiter e-mail and
+   click **Draft a reply**: your verified facts and standard answers only; anything only you can
+   decide (times, salary) stays a [placeholder] until you fill it; sent in the same thread after
+   you approve.
+10. **Interview Preparation** starts by itself when an application gets a response: likely
+    questions with answers from your verified facts, questions to ask, and a mock interview.
+11. **Career Recommendations** shows which skills, certifications and languages relevant vacancies
+    ask for that your profile doesn't show yet. **Application Analytics** shows response and
+    interview rates by resume version, channel, marketplace, title, industry and your own
+    experiment labels (a difference is only reported with enough applications).
+12. **Settings → Backups** (or *Back up my data* in the Control Center) writes a verified ZIP of
+    your data. Keys, the Gmail connection and marketplace sign-ins are not included.
 
 ## Documentation
 

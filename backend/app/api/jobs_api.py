@@ -452,3 +452,41 @@ def delete_profile(pid: int, db: Session = Depends(get_db)):
     audit("user", "search_profile.delete", f"search_profile:{pid}", {"name": p.name}, db=db)
     return {"deleted": pid}
 
+
+
+# ================================================================ recruiter posts (brief §14)
+class PostText(BaseModel):
+    text: str = Field(min_length=20, max_length=20_000)
+    post_url: str | None = Field(default=None, max_length=1000, pattern=r"^(https?://.*)?$")
+
+
+class PostAdd(PostText):
+    poster: str | None = Field(default=None, max_length=200)
+    title: str = Field(min_length=2, max_length=300)
+    company: str = Field(min_length=1, max_length=300)
+    location: str | None = Field(default=None, max_length=200)
+    recipient: str | None = Field(default=None, max_length=320)
+    confirm_not_hiring: bool = False
+
+
+@router.post("/recruiter-posts/analyse")
+def analyse_post(body: PostText):
+    """Read-only: what the pasted post literally says (nothing is stored)."""
+    from app.services.recruiter_posts import analyse
+    return analyse(body.text, body.post_url or None)
+
+
+@router.post("/recruiter-posts")
+def add_post(body: PostAdd, db: Session = Depends(get_db)):
+    from app.services.recruiter_posts import analyse
+    a = analyse(body.text, body.post_url or None)
+    if body.recipient and body.recipient.strip().lower() not in a["emails"]:
+        raise HTTPException(400, "That address is not in the post. JobHunter only uses addresses written in the post.")
+    if not a["is_hiring"] and not body.confirm_not_hiring:
+        raise HTTPException(400, "This does not look like a hiring post - confirm it is one to add it anyway.")
+    tid, _ = engine.enqueue("linkedin_recruiter", body.model_dump(), priority=40, max_attempts=1,
+                            idempotency_key="post:" + hashlib.sha256(" ".join(body.text.lower().split()).encode()).hexdigest()[:24]
+                            + f":{utcnow().isoformat()}", db=db)
+    audit("user", "recruiter_post.add", None, {"title": body.title, "company": body.company,
+                                                "recipient": bool(body.recipient)}, db=db)
+    return {"task_id": tid, "engine": engine.state}
