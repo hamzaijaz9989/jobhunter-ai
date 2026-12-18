@@ -459,3 +459,27 @@ class MockAttempt(Base):
     ai_feedback: Mapped[dict[str, Any] | None] = mapped_column(JSON)  # optional model review
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
+
+class ReplyDraft(Base):
+    """A reply to a received recruiter e-mail. Recipient = that e-mail's sender; sent only after your approval."""
+
+    __tablename__ = "reply_drafts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email_id: Mapped[int] = mapped_column(ForeignKey("emails.id", ondelete="CASCADE"), index=True)
+    application_id: Mapped[int | None] = mapped_column(ForeignKey("applications.id", ondelete="SET NULL"), index=True)
+    to_addr: Mapped[str] = mapped_column(String(320))
+    subject: Mapped[str] = mapped_column(String(500))
+    body: Mapped[str] = mapped_column(Text)
+    attach_resume: Mapped[bool] = mapped_column(Boolean, default=False)
+    generation_method: Mapped[str] = mapped_column(String(60))
+    qa_report: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(20), default="draft", index=True)  # draft|approved|sending|sent|failed|discarded
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime)
+    approval_snapshot: Mapped[str | None] = mapped_column(String(64))
+    gmail_draft_id: Mapped[str | None] = mapped_column(String(100))
+    gmail_message_id: Mapped[str | None] = mapped_column(String(100))
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+

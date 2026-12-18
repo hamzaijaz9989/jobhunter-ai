@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from app.agents.base import Agent, AgentContext, PermanentError
 from app.core.logs import notify
 from app.db import session_scope, utcnow
-from app.models import Application, InterviewPrep, Job, MockAttempt, Setting
+from app.models import Application, EmailMessage, InterviewPrep, Job, MockAttempt, ReplyDraft, Setting
 
 
 class PrepIn(BaseModel):
@@ -174,3 +174,99 @@ class ApplicationAnalyticsAgent(Agent):
         with session_scope() as s:
             r: dict[str, Any] = report(s)
         return AnalyticsOut(submitted=r["totals"]["submitted"], suggestions=r["suggestions"])
+
+
+class ReplyIn(BaseModel):
+    draft_id: int
+
+
+class ReplyOut(BaseModel):
+    draft_id: int
+    status: str
+    message: str | None = None
+
+
+class ReplySendAgent(Agent):
+    name = "gmail_reply"
+    title = "Recruiter Reply Sender"
+    responsibility = ("Sends a reply you approved to the recruiter who wrote to you, in the same Gmail thread. "
+                      "Never sends edited or unapproved text, never sends twice.")
+    phase = 8
+    input_model = ReplyIn
+    output_model = ReplyOut
+
+    def run(self, ctx: AgentContext, inp: ReplyIn) -> ReplyOut:  # type: ignore[override]
+        from app.services import gmail as G
+        from app.services import replies as R
+        from app.services.applications import event
+
+        with session_scope() as s:
+            d = s.get(ReplyDraft, inp.draft_id)
+            if not d:
+                raise PermanentError("reply draft not found")
+            if d.status == "sent":
+                return ReplyOut(draft_id=d.id, status="sent", message="already sent")
+            if d.status == "sending":  # interrupted mid-send earlier: never risk a second e-mail
+                d.status, d.error = "failed", ("A previous send was interrupted. Check Gmail's Sent folder before "
+                                               "sending again (approve again to retry).")
+                d.approved_at = d.approval_snapshot = None
+                return ReplyOut(draft_id=d.id, status="failed", message=d.error)
+            if d.status != "approved" or d.approval_snapshot != R.snapshot(d):
+                raise PermanentError("the reply is not approved in its current form")
+            if R.placeholders(d.body):
+                raise PermanentError("the reply still contains [placeholders]")
+            m = s.get(EmailMessage, d.email_id)
+            if d.to_addr.lower() != (m.from_addr or "").lower():
+                raise PermanentError("recipient differs from the sender of the e-mail being answered")
+            att = R.resume_attachment(s, s.get(Application, d.application_id) if d.application_id else None) \
+                if d.attach_resume else None
+            if d.attach_resume and not att:
+                raise PermanentError("the resume to attach was not found")
+            gmail_id, thread_id = m.gmail_id, m.thread_id
+            to, subject, body, draft_id = d.to_addr, d.subject, d.body, d.gmail_draft_id
+            d.status = "sending"
+        ctx.raise_if_stopping()
+        try:
+            gm = G.Gmail()
+            sender = G.connected().get("email")
+            mime = G.build_mime(sender, to, subject, body, [att] if att else [])
+            if gmail_id:
+                try:  # threading header; the thread id alone also keeps it in the conversation
+                    orig = G.parse_message(gm.raw_message(gmail_id)[0]).get("message_id")
+                except Exception:  # noqa: BLE001
+                    orig = None
+                if orig:
+                    mime["In-Reply-To"] = orig
+                    mime["References"] = orig
+            draft_id = gm.update_draft(draft_id, mime) if draft_id else gm.create_draft(mime, thread_id)
+        except Exception as e:  # noqa: BLE001 - nothing sent yet
+            with session_scope() as s:
+                d = s.get(ReplyDraft, inp.draft_id)
+                d.status, d.error, d.approved_at, d.approval_snapshot = "failed", f"Not sent: {str(e)[:200]}", None, None
+            return ReplyOut(draft_id=inp.draft_id, status="failed", message=str(e)[:200])
+        try:
+            sent = gm.send_draft(draft_id)
+        except Exception as e:  # noqa: BLE001 - outcome unknown
+            with session_scope() as s:
+                d = s.get(ReplyDraft, inp.draft_id)
+                d.gmail_draft_id, d.status = draft_id, "failed"
+                d.error = f"Send result unclear ({str(e)[:160]}). Check Gmail's Sent folder before trying again."
+                d.approved_at = d.approval_snapshot = None
+            return ReplyOut(draft_id=inp.draft_id, status="failed", message=str(e)[:200])
+        with session_scope() as s:
+            d = s.get(ReplyDraft, inp.draft_id)
+            m = s.get(EmailMessage, d.email_id)
+            d.status, d.sent_at, d.error = "sent", utcnow(), None
+            d.gmail_draft_id, d.gmail_message_id = draft_id, sent.get("id")
+            m.handled = True
+            s.add(EmailMessage(gmail_id=sent.get("id"), thread_id=sent.get("threadId") or thread_id, direction="out",
+                               from_addr=G.connected().get("email"), to_addr=to, subject=subject, body_text=body,
+                               sent_at=utcnow(), classification="reply", application_id=d.application_id,
+                               company_id=m.company_id, handled=True))
+            if d.application_id:
+                event(s, s.get(Application, d.application_id), "email", f"Reply sent to {to}: {subject}", "agent",
+                      {"reply_id": d.id, "gmail_id": sent.get("id")})
+            from app.core.logs import audit
+            audit("agent:gmail_reply", "reply.sent", f"reply:{d.id}", {"to": to, "gmail_id": sent.get("id")}, db=s)
+        notify("Reply sent", f"To {to}", kind="application", link="/inbox")
+        return ReplyOut(draft_id=inp.draft_id, status="sent")

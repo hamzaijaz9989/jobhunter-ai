@@ -1,6 +1,7 @@
 """Phase 9: application analytics & experiments, interview preparation + mock interview, career recommendations."""
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -11,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.engine import engine
 from app.core.logs import audit
 from app.db import get_db, utcnow
-from app.models import Application, InterviewPrep, Job, MockAttempt, Setting, Task
+from app.models import Application, EmailMessage, InterviewPrep, Job, MockAttempt, ReplyDraft, Setting, Task
 from app.services import analytics as AN
 from app.services import career as C
 from app.services import interview_prep as IP
@@ -148,3 +149,95 @@ def career_advice(body: CareerReq, db: Session = Depends(get_db)):
     tid, _ = engine.enqueue("career_development", {"days": body.days}, priority=60, max_attempts=1,
                             idempotency_key=f"career:{utcnow().isoformat()}", db=db)
     return {"task_id": tid, "engine": engine.state}
+
+
+# ================================================================ recruiter reply drafts (Phase 8)
+def _reply(d: ReplyDraft) -> dict[str, Any]:
+    from app.services.replies import placeholders, snapshot
+    return {"id": d.id, "email_id": d.email_id, "application_id": d.application_id, "to": d.to_addr,
+            "subject": d.subject, "body": d.body, "attach_resume": d.attach_resume,
+            "generation_method": d.generation_method, "qa_report": d.qa_report, "status": d.status,
+            "approved": d.status == "approved" and d.approval_snapshot == snapshot(d),
+            "placeholders": placeholders(d.body), "error": d.error, "sent_at": d.sent_at,
+            "created_at": d.created_at, "updated_at": d.updated_at}
+
+
+class ReplyReq(BaseModel):
+    use_ai: bool = True
+
+
+@router.post("/inbox/{mid}/reply")
+def draft_reply(mid: int, body: ReplyReq, db: Session = Depends(get_db)):
+    """Prepare (or re-prepare) a reply to a received e-mail. Nothing is sent."""
+    from app.services.replies import build
+    m = db.get(EmailMessage, mid) or _404("message not found")
+    if m.direction != "in" or not m.from_addr or "@" not in m.from_addr:
+        raise HTTPException(400, "only received e-mails with a sender address can be answered")
+    if re.search(r"(?i)no-?reply|do-?not-?reply|mailer-daemon|notifications?@", m.from_addr):
+        raise HTTPException(400, f"{m.from_addr} does not accept replies - answer through the link in the e-mail instead")
+    data = build(db, m, verified_profile(db), body.use_ai)
+    d = db.scalar(select(ReplyDraft).where(ReplyDraft.email_id == mid, ReplyDraft.status.in_(["draft", "approved", "failed"]))
+                  .order_by(ReplyDraft.id.desc()))
+    if not d:
+        d = ReplyDraft(email_id=mid, created_at=utcnow())
+        db.add(d)
+    for k, v in data.items():
+        setattr(d, k, v)
+    d.status, d.approved_at, d.approval_snapshot, d.error = "draft", None, None, None
+    db.flush()
+    audit("user", "reply.draft", f"email:{mid}", {"method": d.generation_method}, db=db)
+    return _reply(d)
+
+
+@router.get("/inbox/{mid}/replies")
+def list_replies(mid: int, db: Session = Depends(get_db)):
+    return [_reply(d) for d in db.scalars(select(ReplyDraft).where(ReplyDraft.email_id == mid).order_by(ReplyDraft.id.desc()))]
+
+
+class ReplyEdit(BaseModel):
+    subject: str | None = Field(default=None, min_length=1, max_length=500)
+    body: str | None = Field(default=None, min_length=1, max_length=20000)
+    attach_resume: bool | None = None
+
+
+@router.put("/replies/{rid}")
+def edit_reply(rid: int, body: ReplyEdit, db: Session = Depends(get_db)):
+    """Your edits. The recipient cannot be changed: it is the sender of the e-mail you answer."""
+    d = db.get(ReplyDraft, rid) or _404("reply not found")
+    if d.status in ("sending", "sent"):
+        raise HTTPException(409, "already sent")
+    for k, v in body.model_dump(exclude_none=True).items():
+        setattr(d, k, v)
+    d.status, d.approved_at, d.approval_snapshot = "draft", None, None  # an edit withdraws the approval
+    db.flush()
+    return _reply(d)
+
+
+@router.post("/replies/{rid}/approve")
+def approve_reply(rid: int, db: Session = Depends(get_db)):
+    """Your approval to send exactly this text to this recipient. Sends via Gmail as a task (respects START/STOP)."""
+    from app.services import gmail as G
+    from app.services.replies import placeholders, resume_attachment, snapshot
+    d = db.get(ReplyDraft, rid) or _404("reply not found")
+    if d.status in ("sending", "sent"):
+        raise HTTPException(409, "already sent")
+    if ph := placeholders(d.body):
+        raise HTTPException(400, "Fill in the placeholders first: " + ", ".join(ph))
+    if d.attach_resume and not resume_attachment(db, db.get(Application, d.application_id) if d.application_id else None):
+        raise HTTPException(400, "No resume found to attach - untick 'attach resume' or link the e-mail to an application")
+    if not G.connected()["connected"]:
+        raise HTTPException(400, "Gmail is not connected")
+    d.status, d.approved_at, d.approval_snapshot, d.error = "approved", utcnow(), snapshot(d), None
+    tid, _ = engine.enqueue("gmail_reply", {"draft_id": d.id}, priority=20, max_attempts=1,
+                            idempotency_key=f"reply:{d.id}:{d.approval_snapshot[:16]}:{utcnow().isoformat()}", db=db)
+    audit("user", "reply.approve", f"reply:{rid}", {"to": d.to_addr, "snapshot": d.approval_snapshot}, db=db)
+    return {**_reply(d), "task_id": tid, "engine": engine.state}
+
+
+@router.post("/replies/{rid}/discard")
+def discard_reply(rid: int, db: Session = Depends(get_db)):
+    d = db.get(ReplyDraft, rid) or _404("reply not found")
+    if d.status in ("sending", "sent"):
+        raise HTTPException(409, "already sent")
+    d.status, d.approved_at, d.approval_snapshot = "discarded", None, None
+    return _reply(d)
