@@ -70,8 +70,8 @@ phases are registered as `PlannedAgent`, shown as *planned* in the UI, and refus
 | Company Investigation | 5 | implemented (exclusive group `companies`) |
 | Cover Letter, Application (approval-gated) | 6 | implemented |
 | Application CRM (frozen records, archive, search) | 7 | implemented (`services/crm.py`) |
-| Gmail Intelligence (approval-gated for sending) | 8 | planned |
-| Interview Prep, Career Development, Application Analytics | 9 | planned |
+| Gmail Intelligence (approval-gated for sending) | 8 | implemented (inbox sync, classification, approved sending); reply drafts planned |
+| Interview Prep, Mock Coach, Career Development, Application Analytics | 9 | implemented (`intelligence_agents.py`) |
 
 ## Profile pipeline (Phase 2)
 
@@ -233,3 +233,15 @@ company + near-identical title from another listing unless you confirm it is a d
 `GET /api/applications/{id}/export` returns the whole record as a ZIP. Migration 0007 adds `record`,
 `archived_at`, `interview_at`, `notes`.
 
+## Advanced Intelligence (Phase 9)
+
+- `services/analytics.py` — deterministic. Counts only submitted applications; the stages an application
+  reached are parsed from its status history. Breakdowns per dimension; `_compare()` reports a difference
+  only with `MIN_SAMPLE` (5) per variant and `MIN_GAP` (15 points). `Application.experiment_tag` is your label.
+- `services/interview_prep.py` — `eligible()` (response/interview/offer reached), `activate()` (called from
+  `applications.mark()`), `gather()` (frozen JD, archived resume, company, analysis), `deterministic()`
+  questions with talking points, `ai_questions()` + `fact_check()` (resume QA per sentence), `feedback()` for
+  mock answers; `MockCoachAgent` adds optional model feedback.
+- `services/career.py` — `evidence()` from relevant vacancies (match score ≥ 40, last N days) vs the verified
+  profile; `advice()` keeps only recommendations citing evidence keys; stored in Setting `career_advice`.
+- API: `api/intelligence_api.py`. Migration 0008: `applications.experiment_tag`, `interview_preps`, `mock_attempts`.

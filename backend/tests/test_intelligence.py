@@ -128,6 +128,7 @@ def test_career_evidence_and_advice_cite_evidence(client, vp, engine_stopped, mo
     miss = {m["skill"]: m for m in ev["missing_skills"]}
     assert "Kubernetes" in miss and miss["Kubernetes"]["required_in"] >= 4 and miss["Kubernetes"]["examples"]
     assert "Python" not in miss and any(m["skill"] == "Python" for m in ev["matched_skills"])
+    assert "German" not in miss  # languages are reported in their own section
     assert any("AWS Certified" in c["name"] for c in ev["certifications"])
     assert any(lang["language"] == "German" and not lang["in_profile"] for lang in ev["languages"])
 

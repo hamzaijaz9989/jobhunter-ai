@@ -22,6 +22,8 @@ from app.models import Application, Company, InterviewPrep, Job, Resume
 from app.services.jd_analysis import analyze, find_terms
 from app.services.resume_qa import VOCAB, _item_text, check_sentence, norm
 
+LANGUAGES = {"english", "urdu", "arabic", "german", "french", "spanish", "mandarin", "chinese", "japanese",
+             "turkish", "hindi", "punjabi", "italian", "dutch", "portuguese", "russian", "korean"}
 ELIGIBLE = {"response_received", "interview_scheduled", "interview_completed", "offer"}
 
 
@@ -79,10 +81,15 @@ def _talking_points(term: str, vp: dict[str, list[dict]], limit: int = 3) -> lis
         for line in [*(e.get("responsibilities") or []), *(e.get("achievements") or [])]:
             if t and t in norm(line):
                 out.append({"text": f"{line} ({e.get('title')}, {e.get('employer')})", "source_id": e["id"]})
-    for cat in ("skill", "project", "certification", "education"):
+    for p in vp.get("project", []):
+        if t and t in norm(_item_text(p)):
+            out.append({"text": f"Project {p.get('name')}: {p.get('description') or ''}".strip(" :")[:200], "source_id": p["id"]})
+    for cat, label in (("certification", "Certification"), ("skill", "Verified skill"), ("language", "Language")):
         for i in vp.get(cat, []):
-            if t and t in norm(_item_text(i)):
-                out.append({"text": _item_text(i)[:200], "source_id": i["id"]})
+            name = i.get("name") or ""
+            if t and t in norm(name):
+                extra = f" ({i.get('proficiency') or i.get('issuer') or ''})" if (i.get("proficiency") or i.get("issuer")) else ""
+                out.append({"text": f"{label}: {name}{extra}", "source_id": i["id"]})
     seen, uniq = set(), []
     for p in out:
         if p["text"] not in seen:
@@ -122,7 +129,13 @@ def deterministic(ctx: dict[str, Any], vp: dict[str, list[dict]]) -> dict[str, A
       "Tests your research and motivation.",
       note=("Use what you know about the company: " + comp["summary"][:300]) if comp.get("summary")
       else "Read the company's website before the interview - JobHunter has no research summary yet.")
-    for skill in (a.get("required_skills") or [])[:6]:
+    langs = [s for s in (a.get("required_skills") or []) if s.lower() in LANGUAGES]
+    for lang in langs:
+        pts = _talking_points(lang, vp)
+        q("role" if pts else "gap", f"The role requires {lang}. How would you rate your {lang}?",
+          f"'{lang}' is a stated language requirement.", pts,
+          None if pts else f"{lang} is not in your verified profile. Say honestly what your level is.")
+    for skill in [s for s in (a.get("required_skills") or []) if s not in langs][:6]:
         pts = _talking_points(skill, vp)
         q("role", f"How have you used {skill} in your work so far?", f"'{skill}' is a stated requirement.", pts,
           None if pts else f"'{skill}' is not in your verified profile. Be honest: say what is close to it and how "
@@ -133,7 +146,7 @@ def deterministic(ctx: dict[str, Any], vp: dict[str, list[dict]]) -> dict[str, A
         q("role", f"This role includes: \"{resp[:160]}\". How would you approach that?",
           "Taken from the job description's responsibilities.", pts)
     tech = [s for s in (a.get("required_skills") or []) + (a.get("preferred_skills") or [])
-            if s in VOCAB][:4]
+            if s in VOCAB and s.lower() not in LANGUAGES][:4]
     for t in tech:
         q("technical", f"Walk me through how you would use {t} day to day in this role.",
           f"Practical check of '{t}'.", _talking_points(t, vp))

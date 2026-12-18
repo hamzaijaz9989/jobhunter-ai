@@ -19,6 +19,9 @@ import Marketplaces from './pages/Marketplaces'
 import Companies from './pages/Companies'
 import Applications from './pages/Applications'
 import InboxPage from './pages/Inbox'
+import Interviews from './pages/Interviews'
+import Career from './pages/Career'
+import Analytics from './pages/Analytics'
 
 const ICONS: Record<string, typeof Activity> = {
   overview: LayoutDashboard, discovery: Search, recommended: Star, 'search-config': SlidersHorizontal,
@@ -150,6 +153,9 @@ export default function App() {
             <Route path="/companies" element={<Companies />} />
             <Route path="/applications" element={<Applications />} />
             <Route path="/inbox" element={<InboxPage />} />
+            <Route path="/interviews" element={<Interviews />} />
+            <Route path="/career" element={<Career />} />
+            <Route path="/analytics" element={<Analytics />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/activity" element={<ActivityPage />} />
             {sections.filter(s => !s.implemented).map(s => (

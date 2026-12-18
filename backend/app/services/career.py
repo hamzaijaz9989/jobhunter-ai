@@ -92,7 +92,9 @@ def evidence(db: Session, vp: dict[str, list[dict]], days: int = 60) -> dict[str
         total = req[t] + pref[t]
         return {"key": f"skill:{norm(t)}", "skill": t, "required_in": req[t], "preferred_in": pref[t],
                 "share": round(total / n, 3) if n else 0, "in_profile": norm(t) in have, "examples": examples[t]}
-    all_terms = sorted(set(req) | set(pref), key=lambda t: -(req[t] * 2 + pref[t]))
+    from app.services.interview_prep import LANGUAGES  # languages have their own section
+    all_terms = sorted((set(req) | set(pref)) - {x for x in set(req) | set(pref) if x.lower() in LANGUAGES},
+                       key=lambda t: -(req[t] * 2 + pref[t]))
     missing = [row(t) for t in all_terms if norm(t) not in have and (req[t] + pref[t]) >= max(2, round(n * 0.05))]
     matched = [row(t) for t in all_terms if norm(t) in have][:15]
     my_years = _years(vp)

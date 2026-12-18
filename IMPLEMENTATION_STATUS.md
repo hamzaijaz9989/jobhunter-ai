@@ -1,6 +1,6 @@
 # Implementation Status
 
-_Last updated: 2026-12-18 — end of Phase 6 (Application Engine) + Gmail part of Phase 8._
+_Last updated: 2026-12-18 — end of Phase 9 (Advanced Intelligence); Phase 8 Gmail mostly done._
 
 Legend: ✅ done & tested · 🟡 partial · ⬜ not started
 
@@ -148,9 +148,29 @@ your OAuth client (Testing mode refresh tokens expire after 7 days — reconnect
 | Download the full record as ZIP (record.json, history, e-mails, job description, archived files) | ✅ | test + demo check |
 | UI: Application History page with pipeline, search/filters, frozen record, archived copies, interview date, notes, export | ✅ | browser check on a demo instance with fictional data |
 
-## Phases 9, 10 ⬜ (Phase 8 partly done)
+## Phase 9 — Advanced Intelligence ✅
 
-Next: interview preparation, career recommendations, application experiments, performance analytics.
+| Item | Status | Evidence |
+|---|---|---|
+| Interview preparation stays inactive until an application gets a response, interview invitation, interview or offer (counted from its history: a later rejection does not erase an interview) | ✅ | `test_interview_prep_only_after_response_and_answers_are_fact_checked` (409 before, auto-queued after) |
+| Starts automatically on the status change (also when a recruiter e-mail moves the status) | ✅ | same test |
+| Uses the exact job description from the frozen record, the archived resume files, company research and the requirement analysis | ✅ | same test (job description = frozen copy) |
+| Likely, role, technical/practical, behavioural and gap questions, plus questions to ask the company (company-specific when research exists; region/time-zone question for remote-region roles) | ✅ | test + demo check |
+| Suggested answers use only verified facts: each AI sentence is fact-checked like a cover letter; fabricated claims are removed (count shown). Without a model: talking points from your verified profile, and honest guidance for requirements you don't meet | ✅ | same test (a sentence claiming a made-up employer/team size is removed; an unknown-tool question to ask is dropped) |
+| Mock interview: offline feedback (length, Situation-Action-Result, mentions the skill asked about, filler words, claims not in your verified profile) + optional AI coach as a task (respects START/STOP) | ✅ | `test_mock_interview_feedback` + demo check |
+| Career development: missing skills/tools ranked by how many relevant vacancies ask for them (required vs nice-to-have, example vacancies), experience level vs stated years, certifications and languages mentioned, requirements missing in rejected applications | ✅ | `test_career_evidence_and_advice_cite_evidence` |
+| AI advice (projects, portfolio, learning, certifications) must cite evidence keys; anything without evidence is dropped and listed; nothing is added to your profile | ✅ | same test |
+| Analytics: submitted, response / interview / offer rates, interview conversion, median days to first response | ✅ | `test_analytics_counts_reached_stages_and_needs_enough_data` |
+| Breakdowns by resume version, cover letter, channel, marketplace, job title / search profile, industry (keyword-detected), time since posting, match score, your experiment tags; company response patterns; follow-up list (14+ days, no response) | ✅ | same test + demo check |
+| Experiments: tag an application with the approach you are testing; a difference is only reported with ≥ 5 applications per variant and ≥ 15 points gap, and is labelled a hint, not proof | ✅ | same test (2 → "not enough data"; 5 vs 5 → reported) |
+| UI: Interview Preparation (with mock interview), Career Recommendations, Application Analytics pages; experiment field on Application History | ✅ | browser check on a demo instance with fictional data |
+
+Limits: industry is detected from keywords in the vacancy/company text (“Other / unclear” when nothing
+matches). With few applications the analytics are a log, not a verdict — the page says so.
+
+## Phase 10 ⬜ (Final Integration) · Phase 8 gap
+
+Phase 8: reply drafts for recruiter e-mails (“prepare replies”) are not built yet.
 
 ## What you need to configure
 
@@ -165,7 +185,7 @@ Next: interview preparation, career recommendations, application experiments, pe
 
 ## Test summary
 
-`backend: 78 passed` (`python -m pytest -q`, 2026-12-18). Frontend: type-checked production build.
+`backend: 82 passed` (`python -m pytest -q`, 2026-12-18). Frontend: type-checked production build.
 
 ## Pakistan focus (2026-12-18)
 

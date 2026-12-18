@@ -26,7 +26,7 @@ type Full = Row & {
   emails: { id: number; direction: string; from: string | null; subject: string | null; sent_at: string | null; classification: string | null }[]
   marketplace: string | null
   archived_documents: { kind: string; name: string; sha256: string; bytes: number }[]
-  archived_at: string | null; notes: string | null
+  archived_at: string | null; notes: string | null; experiment_tag: string | null
   duplicates: { application_id: number; status: string; title: string; company: string; submitted_at: string | null; marketplace: string | null }[]
   record: FrozenRecord | null
 }
@@ -234,6 +234,7 @@ function Detail({ id, onChanged }: { id: number; onChanged: () => void }) {
 
       {a.record && <RecordCard r={a.record} />}
       <Notes key={id} id={id} initial={a.notes} />
+      <Experiment key={'x' + id} id={id} initial={a.experiment_tag} />
 
       {a.emails.length > 0 && (
         <div className="card"><div className="card-head"><h3>E-mails</h3><Link to="/inbox" className="faint" style={{ fontSize: 12 }}>Inbox</Link></div>
@@ -303,6 +304,23 @@ function Notes({ id, initial }: { id: number; initial: string | null }) {
         {v !== null && v !== (initial ?? '') && <div><button className="btn btn-sm" onClick={async () => {
           try { await api.put(`/api/applications/${id}/notes`, { notes: v }); toast.show('Notes saved'); setV(null) } catch (e) { toast.show((e as Error).message, true) }
         }}>Save notes</button></div>}
+      </div>
+    </div>
+  )
+}
+
+function Experiment({ id, initial }: { id: number; initial: string | null }) {
+  const toast = useToast()
+  const [v, setV] = useState<string | null>(null)
+  const { data: tags } = usePoll(() => api.get<string[]>('/api/experiments/tags'))
+  return (
+    <div className="card">{toast.el}<div className="card-head"><h3>Experiment</h3><span className="faint" style={{ fontSize: 12 }}>label the approach you are testing — compared in Application Analytics</span></div>
+      <div className="card-pad row" style={{ gap: 6 }}>
+        <input className="input" list={`exp-tags-${id}`} maxLength={60} placeholder="e.g. short cover letter, applied same day" value={v ?? initial ?? ''} onChange={e => setV(e.target.value)} />
+        <datalist id={`exp-tags-${id}`}>{(tags ?? []).map(t => <option key={t} value={t} />)}</datalist>
+        {v !== null && v !== (initial ?? '') && <button className="btn btn-sm" onClick={async () => {
+          try { await api.put(`/api/applications/${id}/experiment`, { tag: v }); toast.show('Saved'); setV(null) } catch (e) { toast.show((e as Error).message, true) }
+        }}>Save</button>}
       </div>
     </div>
   )

@@ -81,7 +81,7 @@ def _app(a: Application, db: Session, full: bool = False) -> dict[str, Any]:
                     "classification": m.classification} for m in db.scalars(
             select(EmailMessage).where(EmailMessage.application_id == a.id).order_by(EmailMessage.id.desc()))],
         "marketplace": M.marketplace_for_url(a.target_url),
-        "record": a.record, "archived_at": a.archived_at, "notes": a.notes,
+        "record": a.record, "archived_at": a.archived_at, "notes": a.notes, "experiment_tag": a.experiment_tag,
         "duplicates": crm.find_duplicates(db, job) if job else [],
     })
     return d
