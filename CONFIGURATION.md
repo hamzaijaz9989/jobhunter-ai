@@ -90,6 +90,6 @@ Costs: none.
 | `JOBHUNTER_BROWSER_HEADLESS` | `false` | keep `false`: you see the window and take over when needed |
 | `JOBHUNTER_BROWSER_TIMEOUT_S` | `45` | per-step timeout |
 
-Sign in to marketplaces in **Job Marketplace Management → Marketplace accounts → Open sign-in**.
+Sign in to marketplaces in **Job Marketplace Management → Marketplace accounts → Open sign-in**. This opens your normal Chrome (your own profile and sign-ins), because Google and others refuse sign-in in a browser that software controls. JobHunter cannot read that window; you confirm with "I'm signed in". The automated window is used only for employer forms.
 Add other marketplaces there (domain, an example job link, optional job-id pattern with one
 `( )` group, alert e-mail senders).

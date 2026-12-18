@@ -329,8 +329,8 @@ def set_status(aid: int, body: StatusIn, db: Session = Depends(get_db)):
 
 @router.post("/applications/{aid}/open")
 def open_in_browser(aid: int, db: Session = Depends(get_db)):
-    """Open the listing / form in JobHunter's browser window for you (nothing is filled or clicked)."""
-    from app.services.browser import BrowserUnavailable, browser
+    """Open the listing / form in YOUR own Chrome (your sign-ins), to apply yourself. Nothing is filled or clicked."""
+    from app.services.browser import BrowserUnavailable, open_in_user_browser
 
     a = db.get(Application, aid) or _404("application not found")
     job = db.get(Job, a.job_id)
@@ -338,10 +338,10 @@ def open_in_browser(aid: int, db: Session = Depends(get_db)):
     if not url:
         raise HTTPException(400, "no web address for this vacancy")
     try:
-        r = browser().open(url)
-    except BrowserUnavailable as e:
+        r = open_in_user_browser(url)
+    except (BrowserUnavailable, ValueError) as e:
         raise HTTPException(503, str(e)) from e
-    A.event(db, a, "opened", f"Opened {url} in JobHunter's browser", "user")
+    A.event(db, a, "opened", f"Opened {url} in your browser", "user")
     return r
 
 
@@ -447,7 +447,7 @@ def _mk(m: Marketplace, db: Session) -> dict[str, Any]:
     return {"key": m.key, "label": m.label, "domains": m.domains, "job_url_pattern": m.job_url_pattern,
             "alert_senders": m.alert_senders, "login_url": m.login_url, "builtin": m.builtin, "batch": m.batch,
             "account_status": m.account_status, "account_checked_at": m.account_checked_at,
-            "can_check_cookie": bool(m.session_cookie), "listings": n or 0,
+            "can_check_cookie": False, "listings": n or 0,
             "applications": db.scalar(select(func.count()).select_from(Application).join(Job, Job.id == Application.job_id)
                                       .where(Job.source == m.key)) or 0}
 
@@ -497,13 +497,15 @@ def delete_marketplace(key: str, db: Session = Depends(get_db)):
 
 @router.post("/marketplaces/{key}/sign-in")
 def open_sign_in(key: str, db: Session = Depends(get_db)):
-    """Open the marketplace in JobHunter's browser window. You sign in yourself; nothing is typed for you."""
-    from app.services.browser import BrowserUnavailable, browser
+    """Open the marketplace in YOUR own Chrome (normal profile). You sign in yourself; nothing is typed for you.
+
+    Not the automated window: Google and others block sign-in in a browser that software controls."""
+    from app.services.browser import BrowserUnavailable, open_in_user_browser
 
     m = db.scalar(select(Marketplace).where(Marketplace.key == key)) or _404("marketplace not found")
     try:
-        r = browser().open(m.login_url or f"https://{m.domains[0]}/")
-    except BrowserUnavailable as e:
+        r = open_in_user_browser(m.login_url or f"https://{m.domains[0]}/")
+    except (BrowserUnavailable, ValueError) as e:
         raise HTTPException(503, str(e)) from e
     audit("user", "marketplace.sign_in_opened", f"marketplace:{key}", None, db=db)
     return r

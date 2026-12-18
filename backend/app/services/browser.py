@@ -92,6 +92,37 @@ SUBMIT_JS = r"""(jid) => {
 }"""
 
 
+_USER_BROWSERS = {
+    "chrome": [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+               r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+               "%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe"],
+    "msedge": [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+               r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"],
+}
+
+
+def open_in_user_browser(url: str) -> dict[str, Any]:
+    """Open a page in YOUR everyday browser (normal profile, your own sign-ins), not in the automated window.
+
+    Sites such as Google refuse sign-in inside a browser that software controls, so sign-ins and
+    "apply yourself" pages go here. JobHunter cannot see or read anything in this window."""
+    import os
+    import subprocess
+    import webbrowser
+
+    if not url.lower().startswith(("https://", "http://")):
+        raise ValueError("only web addresses can be opened")
+    channel = get_settings().browser_channel
+    for cand in _USER_BROWSERS.get(channel, []):
+        exe = os.path.expandvars(cand)
+        if Path(exe).is_file():
+            subprocess.Popen([exe, url], close_fds=True)  # noqa: S603 - fixed local browser, URL as one argument
+            return {"url": url, "opened_in": channel}
+    if not webbrowser.open(url):
+        raise BrowserUnavailable("could not open your browser")
+    return {"url": url, "opened_in": "default"}
+
+
 class BrowserUnavailable(Exception):
     pass
 

@@ -6,7 +6,6 @@ import { useToast } from '../App'
 
 type Mk = { key: string; label: string; domains: string[]; job_url_pattern: string | null; alert_senders: string[]; login_url: string | null
   builtin: boolean; batch: number; account_status: string; account_checked_at: string | null; can_check_cookie: boolean; listings: number; applications: number }
-type Browser = { installed: boolean; channel: string; running: boolean; last_error: string | null }
 
 const BATCH: Record<number, string> = { 1: 'First batch', 2: 'Second batch', 3: 'Your marketplaces' }
 
@@ -23,7 +22,7 @@ function MarketCard({ m, onChange }: { m: Mk; onChange: () => void }) {
       </div>
       <div className="faint" style={{ fontSize: 12 }}>{m.domains.join(', ')} · {m.listings} vacancies · {m.applications} applications{m.account_checked_at ? ` · checked ${fmtAgo(m.account_checked_at)}` : ''}</div>
       <div className="row wrap" style={{ gap: 6 }}>
-        <button className="btn btn-sm" onClick={() => run(() => api.post(`/api/marketplaces/${m.key}/sign-in`), `${m.label} opened in the JobHunter browser window — sign in there yourself`)}><LogIn size={13} />Open sign-in</button>
+        <button className="btn btn-sm" onClick={() => run(() => api.post(`/api/marketplaces/${m.key}/sign-in`), `${m.label} opened in your Chrome — sign in there yourself`)}><LogIn size={13} />Open sign-in</button>
         {m.can_check_cookie
           ? <button className="btn btn-sm" onClick={() => run(() => api.post(`/api/marketplaces/${m.key}/check`), 'Checked')}>Check</button>
           : <button className="btn btn-sm" onClick={() => run(() => api.put(`/api/marketplaces/${m.key}/account`, { connected: !on }), on ? 'Marked as signed out' : 'Marked as signed in')}>{on ? 'Mark signed out' : "I'm signed in"}</button>}
@@ -65,15 +64,11 @@ function AddMarketplace({ onDone }: { onDone: () => void }) {
 
 export function MarketplaceAccounts() {
   const mk = usePoll(() => api.get<Mk[]>('/api/marketplaces'), 10000)
-  const br = usePoll(() => api.get<Browser>('/api/browser/status'), 10000)
   const batches = [...new Set((mk.data ?? []).map(m => m.batch))].sort()
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div><h2><Globe size={17} style={{ verticalAlign: -3 }} /> Marketplace accounts</h2>
-        <div className="muted" style={{ fontSize: 12.5 }}>Sign in yourself in JobHunter's own browser window ({br.data?.channel === 'msedge' ? 'Microsoft Edge' : br.data?.channel === 'chrome' ? 'Google Chrome' : br.data?.channel ?? '…'}, separate profile; your passwords are never seen or stored by JobHunter).
-          When you apply on a marketplace, JobHunter opens the listing there with your documents ready — you click “Apply” yourself.
-          {br.data && !br.data.installed && <b> Browser automation is not installed: run scripts/setup.ps1.</b>}
-          {br.data?.last_error && <span style={{ color: 'var(--err)' }}> Last browser error: {br.data.last_error}</span>}</div></div>
+        <div className="muted" style={{ fontSize: 12.5 }}>Sign in yourself in your normal Chrome. JobHunter never sees your passwords and cannot read that window. Its own automated window is used only to fill employer application forms, which need no marketplace sign-in.</div></div>
       {batches.map(b => <div key={b} className="stack" style={{ gap: 8 }}>
         <div className="faint" style={{ fontSize: 12, fontWeight: 600 }}>{BATCH[b] ?? `Batch ${b}`}</div>
         <div className="grid g-3" style={{ alignItems: 'start' }}>{(mk.data ?? []).filter(m => m.batch === b).map(m => <MarketCard key={m.key} m={m} onChange={mk.reload} />)}</div>

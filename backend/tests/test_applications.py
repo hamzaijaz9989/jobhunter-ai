@@ -516,3 +516,21 @@ def test_gmail_connect_send_after_approval_and_inbox_sync(client, vp, google, en
     assert t["result"]["stored"] == 0
     client.post("/api/gmail/disconnect")
     assert client.get("/api/gmail/status").json()["connected"] is False
+
+
+def test_sign_in_and_self_apply_open_in_users_own_browser(client, monkeypatch):
+    """Google refuses sign-in in an automated browser, so sign-ins go to the user's everyday Chrome."""
+    import subprocess
+    from app.services import browser as B
+
+    opened: list[list[str]] = []
+    monkeypatch.setattr(subprocess, "Popen", lambda args, **kw: opened.append(args))
+    monkeypatch.setattr(B, "browser", lambda: (_ for _ in ()).throw(AssertionError("automated window must not be used")))
+    r = client.post("/api/marketplaces/linkedin/sign-in")
+    assert r.status_code == 200, r.text
+    assert opened and opened[-1][0].lower().endswith("chrome.exe") and opened[-1][1].startswith("https://")
+    assert r.json()["opened_in"] == "chrome"
+    mk = next(m for m in client.get("/api/marketplaces").json() if m["key"] == "linkedin")
+    assert mk["can_check_cookie"] is False  # the user's own browser is never read
+    with pytest.raises(ValueError):
+        B.open_in_user_browser("file:///C:/Windows/system32/calc.exe")

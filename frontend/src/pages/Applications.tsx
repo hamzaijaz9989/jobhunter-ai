@@ -118,7 +118,7 @@ function Detail({ id, onChanged }: { id: number; onChanged: () => void }) {
         {a.status === 'approved' && eng?.state !== 'running' && <div className="banner warn">Approved. Submission starts when you press Start (top right).</div>}
         <div className="row wrap" style={{ gap: 6 }}>
           {editable && <button className="btn btn-sm" onClick={() => run(() => api.post(`/api/applications/${id}/prepare`), 'Preparing again')}><RefreshCw size={13} />Prepare again</button>}
-          {a.target_url && <button className="btn btn-sm" onClick={() => run(() => api.post(`/api/applications/${id}/open`), 'Opened in the JobHunter browser window')}><Globe size={13} />Open in JobHunter browser</button>}
+          {a.target_url && <button className="btn btn-sm" onClick={() => run(() => api.post(`/api/applications/${id}/open`), 'Opened in your Chrome')}><Globe size={13} />Open in my browser</button>}
           {a.status === 'approved' && <button className="btn btn-sm" onClick={() => run(() => api.del(`/api/applications/${id}/approve`), 'Approval withdrawn')}>Withdraw approval</button>}
           {!['withdrawn', 'submitting'].includes(a.status) && <button className="btn btn-sm btn-ghost" onClick={() => { if (confirm('Mark this application as withdrawn?')) run(() => api.post(`/api/applications/${id}/status`, { status: 'withdrawn' }), 'Withdrawn') }}><Trash2 size={13} />Withdraw</button>}
         </div>
