@@ -86,7 +86,7 @@ Costs: none.
 
 | `.env` | Default | Meaning |
 |---|---|---|
-| `JOBHUNTER_BROWSER_CHANNEL` | `msedge` | installed browser Playwright drives (`msedge` or `chrome`); nothing is downloaded |
+| `JOBHUNTER_BROWSER_CHANNEL` | `chrome` | installed browser Playwright drives (`chrome` or `msedge`); nothing is downloaded; each has its own profile |
 | `JOBHUNTER_BROWSER_HEADLESS` | `false` | keep `false`: you see the window and take over when needed |
 | `JOBHUNTER_BROWSER_TIMEOUT_S` | `45` | per-step timeout |
 

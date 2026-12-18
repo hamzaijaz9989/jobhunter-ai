@@ -58,7 +58,7 @@ files, and the AI fabricating qualifications or acting without consent.
 
 ## Browser automation (Phase 6)
 
-* Runs in a separate Edge profile (`data/browser-profile`, never in Git). You sign in to
+* Runs in a separate Chrome profile (`data/browser-profile/chrome`, never in Git). You sign in to
   marketplaces there yourself; JobHunter never sees or stores those passwords.
 * Only employer application pages are filled. LinkedIn, Indeed, StepStone, XING, Wellfound
   and your own added marketplaces are never automated (refused by the API); you apply there.

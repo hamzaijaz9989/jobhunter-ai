@@ -70,7 +70,7 @@ export function MarketplaceAccounts() {
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div><h2><Globe size={17} style={{ verticalAlign: -3 }} /> Marketplace accounts</h2>
-        <div className="muted" style={{ fontSize: 12.5 }}>Sign in yourself in JobHunter's own browser window ({br.data?.channel === 'msedge' ? 'Microsoft Edge' : br.data?.channel ?? '…'}, separate profile; your passwords are never seen or stored by JobHunter).
+        <div className="muted" style={{ fontSize: 12.5 }}>Sign in yourself in JobHunter's own browser window ({br.data?.channel === 'msedge' ? 'Microsoft Edge' : br.data?.channel === 'chrome' ? 'Google Chrome' : br.data?.channel ?? '…'}, separate profile; your passwords are never seen or stored by JobHunter).
           When you apply on a marketplace, JobHunter opens the listing there with your documents ready — you click “Apply” yourself.
           {br.data && !br.data.installed && <b> Browser automation is not installed: run scripts/setup.ps1.</b>}
           {br.data?.last_error && <span style={{ color: 'var(--err)' }}> Last browser error: {br.data.last_error}</span>}</div></div>

@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     model_fallbacks: list[str] = ["gemini:gemini-2.5-flash", "ollama:qwen2.5:3b"]
 
     # Browser automation (Phase 6): your installed Edge/Chrome, separate JobHunter profile in data/
-    browser_channel: str = "msedge"  # msedge | chrome
+    browser_channel: str = "chrome"  # chrome | msedge (your installed browser)
     browser_headless: bool = False  # visible window: you can watch and take over
     browser_timeout_s: float = 45.0
 
@@ -76,7 +76,7 @@ class Settings(BaseSettings):
 
     @property
     def browser_profile_dir(self) -> Path:
-        return self.data_dir / "browser-profile"
+        return self.data_dir / "browser-profile" / self.browser_channel  # never mix two browsers' profiles
 
     @property
     def logs_dir(self) -> Path:

@@ -1,4 +1,4 @@
-"""JobHunter's own browser window (Playwright driving your installed Edge/Chrome).
+"""JobHunter's own browser window (Playwright driving your installed Chrome (or Edge)).
 
 * Separate profile in data/browser-profile: your sign-ins there are kept between runs, never shared
   with your normal browser, and JobHunter never sees or stores your passwords (you type them yourself).

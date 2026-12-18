@@ -171,7 +171,7 @@ after discovery       -> company_investigation {pending}: companies of relevant 
 ```
 Apply (vacancy) -> application {draft} -> application agent "prepare":
    resume (Phase 3) + cover letter (verified facts, fact-checked) ->
-   employer_form: Edge opens the page, reads fields, plans values (profile / saved answers /
+   employer_form: Chrome opens the page, reads fields, plans values (profile / saved answers /
                   documents; declarations + sensitive questions left to you), fills, screenshots
                   -> awaiting_approval | needs_you
    email:         recipient from the vacancy, subject/body, .eml + Gmail draft -> awaiting_approval

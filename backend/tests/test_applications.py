@@ -3,6 +3,7 @@ import email
 import email.policy
 import base64
 import json
+import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -233,9 +234,13 @@ class FormSite:
         self.srv.shutdown()
 
 
-EDGE = [Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
-        Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe")]
-needs_edge = pytest.mark.skipif(not any(p.exists() for p in EDGE), reason="Microsoft Edge not installed")
+BROWSERS = {"chrome": [Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
+                       Path(r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe")],
+            "msedge": [Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+                       Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe")]}
+_channel = os.environ.get("JOBHUNTER_BROWSER_CHANNEL", "chrome")
+needs_edge = pytest.mark.skipif(not any(p.exists() for p in BROWSERS.get(_channel, [])),
+                                reason=f"{_channel} not installed")
 
 
 @pytest.fixture

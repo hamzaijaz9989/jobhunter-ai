@@ -45,7 +45,7 @@ The dashboard opens at `http://127.0.0.1:8765`. Press **STOP JOBHUNTER** when do
    level; record your own LinkedIn / Handelsregister checks there. High-risk vacancies are
    blocked until you review the warning.
 8. **Applications**: on a vacancy click **Apply**. JobHunter prepares the resume, cover letter and
-   either fills the employer's form in its own Edge window (not sent), drafts an e-mail in your
+   either fills the employer's form in its own Chrome window (not sent), drafts an e-mail in your
    Gmail, or — for LinkedIn/Indeed/StepStone/XING/Wellfound — gets everything ready for you to
    apply there yourself. Review every answer, confirm declarations, then **Approve and submit**.
    Save standard answers (notice period, start date, work permit) once on the Applications page.
