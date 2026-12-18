@@ -13,7 +13,6 @@ import json
 import os
 import queue
 import subprocess
-import sys
 import threading
 import time
 import tkinter as tk
@@ -59,8 +58,8 @@ class ControlCenter:
         self.root = tk.Tk()
         self.root.title("JobHunter AI - Control Center")
         self.root.configure(bg=BG)
-        self.root.geometry("520x560")
-        self.root.minsize(480, 520)
+        self.root.geometry("520x600")
+        self.root.minsize(480, 560)
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
         self._build()
         self._drain()
@@ -99,7 +98,10 @@ class ControlCenter:
         self.stop_btn.grid(row=0, column=1, padx=6)
         self.open_btn = tk.Button(self.root, text="Open dashboard", command=self.open_dashboard, bg=CARD, fg=TEXT,
                                   relief="flat", font=f, padx=10, pady=4, cursor="hand2")
-        self.open_btn.pack(pady=(8, 10))
+        self.open_btn.pack(pady=(8, 0))
+        self.backup_btn = tk.Button(self.root, text="Back up my data", command=self.backup, bg=CARD, fg=TEXT,
+                                    relief="flat", font=f, padx=10, pady=4, cursor="hand2")
+        self.backup_btn.pack(pady=(6, 10))
 
         card = tk.Frame(self.root, bg=CARD, padx=14, pady=10)
         card.pack(fill="x", padx=18)
@@ -192,6 +194,17 @@ class ControlCenter:
                             "-ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess }"],
                            creationflags=CREATE_NO_WINDOW, timeout=20)
         self.proc = None
+
+    def backup(self) -> None:
+        def go():
+            r = call("POST", "/api/system/backup", timeout=600)
+            if r is None:
+                raise RuntimeError("Backup failed - START JobHunter first (the backup is made by the running backend).")
+            mb = r["size"] / 1_048_576
+            self.ui(lambda: messagebox.showinfo("JobHunter", f"Backup saved ({mb:.1f} MB, {r['files']} files):\n{r['path']}\n\n"
+                                                             "API keys, the Gmail connection and marketplace sign-ins are "
+                                                             "not included."))
+        self._bg(go)
 
     def open_dashboard(self) -> None:
         tok = token()

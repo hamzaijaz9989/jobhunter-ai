@@ -109,6 +109,7 @@ table.tbl { width: 100%; border-collapse: collapse; }
 .banner.info { background: var(--brand-2); border-color: #d9dcff; color: #3730a3; }
 .banner.warn { background: var(--warn-bg); border-color: #f4dfb5; color: #7c5410; }
 .banner.err { background: var(--err-bg); border-color: #f5c9c9; color: #9b2c2c; }
+.banner.ok { background: var(--ok-bg); border-color: #bfe6d3; color: #0b6b47; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; }
 .tabs button { border: none; background: none; padding: 8px 12px; cursor: pointer; color: var(--text-2); font-weight: 550; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs button.active { color: var(--brand); border-bottom-color: var(--brand); }

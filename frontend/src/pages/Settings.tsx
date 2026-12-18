@@ -113,10 +113,32 @@ export default function Settings() {
 
       <ResearchContact />
 
+      <Backups />
+
       <div className="card card-pad">
         <h3>Automation & autostart</h3>
         <p className="muted" style={{ marginBottom: 0 }}>JobHunter never starts with Windows. It runs only after you press START in the launcher and stops on STOP or shutdown.
           Applications and emails always require your explicit approval.</p>
+      </div>
+    </div>
+  )
+}
+
+function Backups() {
+  const toast = useToast()
+  const { data, reload } = usePoll(() => api.get<{ folder: string; items: { name: string; size: number; created_at: string }[] }>('/api/system/backups'))
+  const [busy, setBusy] = useState(false)
+  return (
+    <div className="card">{toast.el}
+      <div className="card-head"><h3>Backups</h3><span className="faint" style={{ fontSize: 12 }}>{data?.folder}</span></div>
+      <div className="card-pad stack" style={{ gap: 8, fontSize: 13 }}>
+        <div className="muted">A verified ZIP of your database, uploads, generated documents and frozen application records. API keys, the Gmail connection and marketplace sign-ins are not included (re-enter them after a restore). Backups are never deleted automatically; restoring is a manual step described in CONFIGURATION.md.</div>
+        <div><button className="btn btn-primary" disabled={busy} onClick={async () => {
+          setBusy(true)
+          try { const r = await api.post<{ name: string; size: number }>('/api/system/backup'); toast.show(`Saved ${r.name} (${(r.size / 1048576).toFixed(1)} MB)`); reload() } catch (e) { toast.show((e as Error).message, true) } finally { setBusy(false) }
+        }}>{busy ? 'Backing up…' : 'Back up now'}</button></div>
+        {(data?.items ?? []).slice(0, 8).map(b => <div key={b.name} className="row" style={{ gap: 10 }}>
+          <a href={`/api/system/backups/${b.name}`}>{b.name}</a><span className="faint">{(b.size / 1048576).toFixed(1)} MB</span></div>)}
       </div>
     </div>
   )

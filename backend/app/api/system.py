@@ -199,3 +199,34 @@ def public_config():
     s = get_settings()
     return {"host": s.host, "port": s.port, "n8n_url": s.n8n_url, "max_upload_mb": s.max_upload_mb,
             "allowed_upload_ext": s.allowed_upload_ext}
+
+
+# ---------------------------------------------------------------- backups (Phase 10)
+@router.post("/system/backup", tags=["system"])
+def make_backup(db: Session = Depends(get_db)):
+    """Write a verified ZIP of your data to data/backups/ (keys, tokens and sign-ins are not included)."""
+    from app.core.logs import audit
+    from app.services import backup as B
+    try:
+        r = B.create()
+    except RuntimeError as e:
+        raise HTTPException(500, str(e))
+    audit("user", "backup.create", r["name"], {"size": r["size"], "files": r["files"]}, db=db)
+    return r
+
+
+@router.get("/system/backups", tags=["system"])
+def list_backups():
+    from app.services import backup as B
+    return {"folder": str(B.backup_dir()), "items": B.list_backups()}
+
+
+@router.get("/system/backups/{name}", tags=["system"])
+def download_backup(name: str):
+    from fastapi.responses import FileResponse
+
+    from app.services import backup as B
+    p = B.path_of(name)
+    if not p:
+        raise HTTPException(404, "backup not found")
+    return FileResponse(p, media_type="application/zip", filename=p.name)
