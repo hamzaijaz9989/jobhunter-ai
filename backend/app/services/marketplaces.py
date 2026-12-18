@@ -1,7 +1,7 @@
 """Job marketplaces: built-in five + marketplaces you add.
 
 A marketplace entry tells JobHunter how to recognise its job links (in pasted listings and alert e-mails),
-which senders its alert e-mails come from, and where you sign in (in JobHunter's browser window, yourself).
+which senders its alert e-mails come from, and where you sign in (in your own Chrome, yourself).
 Marketplaces are never searched or automated: applications there are made by you, with documents prepared.
 """
 from __future__ import annotations
@@ -16,10 +16,14 @@ from sqlalchemy.orm import Session
 from app.models import JobSource, Marketplace
 
 # key, label, domains, login/start page, session cookie (only where known), batch
+# batch 1 = Pakistan & remote (now), 2 = Germany (later), 3 = marketplaces you add
 BUILTIN: list[tuple[str, str, list[str], str, str | None, int]] = [
     ("linkedin", "LinkedIn", ["linkedin.com"], "https://www.linkedin.com/login", "li_at", 1),
-    ("indeed", "Indeed", ["indeed.com", "indeed.de"], "https://de.indeed.com/", None, 1),
-    ("wellfound", "Wellfound", ["wellfound.com", "angel.co"], "https://wellfound.com/", None, 2),
+    ("indeed", "Indeed Pakistan", ["indeed.com", "indeed.de"], "https://pk.indeed.com/", None, 1),
+    ("rozee", "Rozee.pk", ["rozee.pk"], "https://www.rozee.pk/", None, 1),
+    ("mustakbil", "Mustakbil.com", ["mustakbil.com"], "https://www.mustakbil.com/", None, 1),
+    ("bayt", "Bayt.com", ["bayt.com"], "https://www.bayt.com/en/pakistan/", None, 1),
+    ("wellfound", "Wellfound (remote)", ["wellfound.com", "angel.co"], "https://wellfound.com/", None, 1),
     ("stepstone", "StepStone", ["stepstone.de"], "https://www.stepstone.de/", None, 2),
     ("xing", "XING", ["xing.com"], "https://www.xing.com/", None, 2),
 ]
@@ -34,6 +38,10 @@ def seed(s: Session) -> None:
         if key not in have:
             s.add(Marketplace(key=key, label=label, domains=domains, login_url=login, session_cookie=cookie,
                               alert_senders=list(MARKETPLACES[key].senders), builtin=True, batch=batch))
+        else:  # keep built-in definitions current; your sign-in status is untouched
+            m = s.scalar(select(Marketplace).where(Marketplace.key == key))
+            m.label, m.domains, m.login_url, m.batch = label, domains, login, batch
+            m.alert_senders = list(MARKETPLACES[key].senders)
     s.flush()
     refresh_cache(s)
 

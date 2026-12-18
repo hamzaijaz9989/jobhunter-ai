@@ -140,8 +140,10 @@ Backend Developer</a><p>Hafen Software GmbH - Hamburg</p></body></html>"""
 
 def test_custom_marketplace_and_no_marketplace_automation(client):
     mk = {m["key"]: m for m in client.get("/api/marketplaces").json()}
-    assert {"linkedin", "indeed", "wellfound", "stepstone", "xing"} <= set(mk)
-    assert mk["linkedin"]["batch"] == mk["indeed"]["batch"] == 1 and mk["xing"]["batch"] == 2
+    assert {"linkedin", "indeed", "rozee", "mustakbil", "bayt", "wellfound", "stepstone", "xing"} <= set(mk)
+    assert all(mk[k]["batch"] == 1 for k in ("linkedin", "indeed", "rozee", "mustakbil", "bayt", "wellfound"))
+    assert mk["stepstone"]["batch"] == mk["xing"]["batch"] == 2  # Germany: later
+    assert mk["indeed"]["login_url"] == "https://pk.indeed.com/" and mk["indeed"]["label"] == "Indeed Pakistan"
     bad = client.post("/api/marketplaces", json={"key": "jobware", "label": "Jobware", "domains": ["jobware.de"],
                                                  "job_url_pattern": r"jobware\.de/job/.*-(\d+)\.html"})
     assert bad.status_code == 400 and "example" in bad.json()["detail"]

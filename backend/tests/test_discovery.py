@@ -305,6 +305,14 @@ def test_alert_parsing_and_marketplace_detection():
     assert (m.key, ext, url) == ("indeed", "1a2b3c4d5e6f7a8b", "https://de.indeed.com/viewjob?jk=1a2b3c4d5e6f7a8b")
     m, ext, _ = detect_marketplace("https://www.stepstone.de/stellenangebote--Backend-Dev-Berlin-Acme--12345678-inline.html?x=1")
     assert (m.key, ext) == ("stepstone", "12345678")
+    m, ext, url = detect_marketplace("https://pk.indeed.com/viewjob?jk=0a1b2c3d4e5f6a7b&from=ja")
+    assert (m.key, ext, url) == ("indeed", "0a1b2c3d4e5f6a7b", "https://pk.indeed.com/viewjob?jk=0a1b2c3d4e5f6a7b")
+    m, ext, url = detect_marketplace("https://us.mustakbil.com/jobs/job/1439326?utm_source=mail")
+    assert (m.key, ext, url) == ("mustakbil", "1439326", "https://www.mustakbil.com/jobs/job/1439326")
+    m, ext, url = detect_marketplace("https://www.rozee.pk/acme-software-engineer-lahore-jobs-1234567?utm=x")
+    assert (m.key, ext, url) == ("rozee", "1234567", "https://www.rozee.pk/acme-software-engineer-lahore-jobs-1234567")
+    m, ext, url = detect_marketplace("https://www.bayt.com/en/pakistan/jobs/backend-developer-5012345/?x=1")
+    assert (m.key, ext, url) == ("bayt", "5012345", "https://www.bayt.com/en/pakistan/jobs/backend-developer-5012345/")
 
 
 # ---------------------------------------------------------------- end-to-end through the API & engine
@@ -315,7 +323,7 @@ def _wait(client, tid, timeout=30):
 
 def test_discovery_end_to_end(client, net, verified, engine_stopped):
     srcs = {s["key"]: s for s in client.get("/api/sources").json()}
-    assert {"bundesagentur", "arbeitnow", "adzuna", "linkedin", "indeed", "stepstone", "xing", "wellfound"} <= set(srcs)
+    assert {"bundesagentur", "arbeitnow", "adzuna", "linkedin", "indeed", "stepstone", "xing", "wellfound", "rozee", "mustakbil", "bayt"} <= set(srcs)
     assert srcs["linkedin"]["plugin"]["access"] == "import_only" and not srcs["linkedin"]["plugin"]["can_search"]
     assert not srcs["adzuna"]["enabled"]
 

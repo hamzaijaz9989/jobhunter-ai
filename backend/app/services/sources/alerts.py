@@ -39,6 +39,13 @@ MARKETPLACES: dict[str, Marketplace] = {m.key: m for m in [
                 "https://www.xing.com/jobs/{slug}", ("xing.com",)),
     Marketplace("wellfound", "Wellfound", re.compile(r"wellfound\.com/jobs/(\d{4,})(?:-[a-z0-9-]+)?", re.I),
                 "https://wellfound.com/jobs/{id}", ("wellfound.com", "angel.co")),
+    # Pakistan
+    Marketplace("rozee", "Rozee.pk", re.compile(r"rozee\.pk/[a-z0-9-]+-jobs-(\d{5,})", re.I),
+                "https://www.{m0}", ("rozee.pk",)),
+    Marketplace("mustakbil", "Mustakbil.com", re.compile(r"(?:[a-z]{2}\.)?mustakbil\.com/jobs/job/(\d{4,})", re.I),
+                "https://www.mustakbil.com/jobs/job/{id}", ("mustakbil.com",)),
+    Marketplace("bayt", "Bayt.com", re.compile(r"bayt\.com/[a-z]{2}/[a-z-]+/jobs/[a-z0-9-]+-(\d{5,})", re.I),
+                "https://www.{m0}/", ("bayt.com",)),
 ]}
 
 
@@ -67,6 +74,8 @@ def canonical(m: Marketplace, match: re.Match) -> tuple[str, str]:
         return match.group(2), m.canonical.format(slug=match.group(1), id=match.group(2))
     if m.key == "xing":
         return match.group(2), m.canonical.format(slug=match.group(1))
+    if "{m0}" in m.canonical:
+        return match.group(1), m.canonical.format(m0=match.group(0))
     return match.group(1), m.canonical.format(id=match.group(1))
 
 

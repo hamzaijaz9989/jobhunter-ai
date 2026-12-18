@@ -20,7 +20,7 @@ FREEMAIL = {"gmail.com", "googlemail.com", "yahoo.com", "yahoo.de", "outlook.com
             "mail.com", "mail.de", "freenet.de", "posteo.de", "yandex.com", "yandex.ru", "zoho.com"}
 
 # Hosts that legitimately carry other companies' vacancies (job boards, ATS vendors).
-JOB_PLATFORMS = ("arbeitsagentur.de", "linkedin.com", "indeed.com", "indeed.de", "stepstone.de", "xing.com",
+JOB_PLATFORMS = ("arbeitsagentur.de", "linkedin.com", "indeed.com", "indeed.de", "rozee.pk", "mustakbil.com", "bayt.com", "stepstone.de", "xing.com",
                  "wellfound.com", "angel.co", "arbeitnow.com", "adzuna.de", "adzuna.com", "greenhouse.io",
                  "lever.co", "ashbyhq.com", "smartrecruiters.com", "recruitee.com", "personio.de",
                  "personio.com", "join.com", "softgarden.io", "softgarden.de", "myworkdayjobs.com",

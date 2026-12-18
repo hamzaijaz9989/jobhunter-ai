@@ -7,7 +7,7 @@ import { useToast } from '../App'
 type Mk = { key: string; label: string; domains: string[]; job_url_pattern: string | null; alert_senders: string[]; login_url: string | null
   builtin: boolean; batch: number; account_status: string; account_checked_at: string | null; can_check_cookie: boolean; listings: number; applications: number }
 
-const BATCH: Record<number, string> = { 1: 'First batch', 2: 'Second batch', 3: 'Your marketplaces' }
+const BATCH: Record<number, string> = { 1: 'Pakistan & remote — now', 2: 'Germany — later (parked)', 3: 'Your marketplaces' }
 
 function MarketCard({ m, onChange }: { m: Mk; onChange: () => void }) {
   const toast = useToast()
