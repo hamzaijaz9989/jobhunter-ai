@@ -48,6 +48,17 @@ def configure_logging() -> None:
     root.setLevel(logging.INFO)
 
 
+class _WindowsDisconnectNoise(logging.Filter):
+    """Windows asyncio logs a full error each time a browser tab drops its connection (harmless, Python issue
+    39010); keep the log readable so real errors stand out."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        msg = record.getMessage()
+        return not ("_ProactorBasePipeTransport._call_connection_lost" in msg or
+                    (record.exc_info and isinstance(record.exc_info[1], ConnectionResetError) and record.name == "asyncio"))
+
+
+logging.getLogger("asyncio").addFilter(_WindowsDisconnectNoise())
 log = logging.getLogger("jobhunter")
 
 

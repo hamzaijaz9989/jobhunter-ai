@@ -190,6 +190,16 @@ matches). With few applications the analytics are a log, not a verdict — the p
 | Backup: verified ZIP from Settings or the Control Center, no secrets, manual restore documented | ✅ | `test_backup_contains_data_but_no_secrets` + browser check |
 | Documentation: README, ARCHITECTURE, CONFIGURATION (replies, backup/restore, ALLOW_NETWORK), DEVELOPMENT (all suites, tooling, performance), SECURITY (review), this file; version 1.0.0 | ✅ | |
 
+## 1.0.1 — account protection, accuracy, speed ✅
+
+| Item | Status | Evidence |
+|---|---|---|
+| Central guard: no request from JobHunter to LinkedIn/Indeed/other marketplaces (HTTP + redirects + automated browser incl. embedded widgets); old cookie check removed | ✅ | `test_account_guard.py` (real Chrome) |
+| E-mail sorting: newsletters, social notifications, marketing and spam no longer "recruiter"; job-alert digests no longer "interview"; "thanks for applying"/"your application was sent" recognised; one-time re-sort of stored labels (never of mail linked to an application, never hiding a possible interview) | ✅ | `test_inbox_classify.py` (18), dry run on the live inbox: 11 of 72 labels corrected |
+| AI models that fail with "retired"/"quota"/"overloaded" are skipped for a while instead of being retried on every call; Gemini client reused | ✅ | `test_failing_models_are_skipped_for_a_while` |
+| Ollama model list cached 60 s (Settings page 1.25 s → ~0.05 s) | ✅ | timing |
+| Closed browser window reopens instead of failing; harmless Windows disconnect errors kept out of the log | ✅ | log review |
+
 ## Not available / your decisions
 
 * LinkedIn, Indeed, StepStone, XING, Wellfound: no automated access by design (their terms) — job-alert
@@ -211,7 +221,7 @@ matches). With few applications the analytics are a log, not a verdict — the p
 
 ## Test summary
 
-`backend: 91 passed` (`python -m pytest -q`, 2026-12-18). Frontend: type-checked production build.
+`backend: 129 passed` (`python -m pytest -q`, 2026-12-18). Frontend: type-checked production build.
 
 ## Pakistan focus (2026-12-18)
 

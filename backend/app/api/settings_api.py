@@ -32,6 +32,8 @@ def set_secret(name: str, body: SecretBody):
         raise HTTPException(400, "unknown secret name")
     secrets().set(name, body.value.strip())
     audit("user", "secret.set", name)
+    from app.llm import router as _r
+    _r._cooldown.clear()  # a new key may fix what failed before
     return {"name": name, "set": True}
 
 
@@ -66,6 +68,8 @@ def set_models(body: Routing, db: Session = Depends(get_db)):
     db.merge(row)
     audit("user", "settings.models", None, vals, db=db)
     db.commit()  # provider_status() reads routing in its own session
+    from app.llm import router as _r
+    _r._cooldown.clear()
     return provider_status()
 
 

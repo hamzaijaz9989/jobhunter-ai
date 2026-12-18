@@ -22,6 +22,17 @@ FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
 
 
 @asynccontextmanager
+def _resort_inbox() -> None:
+    from app.db import session_scope
+    from app.services.inbox import resort_stored
+    try:
+        with session_scope() as db:
+            if (n := resort_stored(db)):
+                activity(f"Inbox: {n} e-mail(s) re-sorted with the improved rules (labels only)")
+    except Exception as e:  # noqa: BLE001 - never block startup for this
+        activity(f"Inbox re-sort skipped: {e}")
+
+
 async def lifespan(_app: FastAPI):
     s = get_settings()
     from app.core.security import assert_local_bind
@@ -33,6 +44,7 @@ async def lifespan(_app: FastAPI):
     jobs_api.seed_sources()
     companies_api.link_existing()
     applications_api.startup()
+    _resort_inbox()
     activity("Backend online (engine idle until START)", data={"host": s.host, "port": s.port})
     try:
         yield

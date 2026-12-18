@@ -591,22 +591,6 @@ class AccountIn(BaseModel):
     connected: bool
 
 
-@router.post("/marketplaces/{key}/check")
-def check_account(key: str, db: Session = Depends(get_db)):
-    """Looks for the marketplace's sign-in cookie in JobHunter's browser profile (no request to the site)."""
-    from app.services.browser import BrowserUnavailable, browser
-
-    m = db.scalar(select(Marketplace).where(Marketplace.key == key)) or _404("marketplace not found")
-    if not m.session_cookie:
-        return {**_mk(m, db), "check": "not_supported"}
-    try:
-        ok = browser().cookie_present(m.domains, m.session_cookie)
-    except BrowserUnavailable as e:
-        raise HTTPException(503, str(e)) from e
-    m.account_status, m.account_checked_at = ("connected" if ok else "not_connected"), utcnow()
-    return {**_mk(m, db), "check": "signed_in" if ok else "not_signed_in"}
-
-
 @router.put("/marketplaces/{key}/account")
 def set_account(key: str, body: AccountIn, db: Session = Depends(get_db)):
     m = db.scalar(select(Marketplace).where(Marketplace.key == key)) or _404("marketplace not found")

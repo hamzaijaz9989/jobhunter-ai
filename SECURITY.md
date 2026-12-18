@@ -97,3 +97,18 @@ files, and the AI fabricating qualifications or acting without consent.
 
 Re-run: `cd backend; .venv\Scripts\python.exe -m pip_audit; .venv\Scripts\python.exe -m bandit -r app -q`
 and `cd frontend; npm audit`.
+
+## Your marketplace accounts (LinkedIn, Indeed, ...)
+
+LinkedIn and Indeed restrict accounts that use bots, scrapers or browser automation. JobHunter is built so that
+**its own traffic never reaches them** (`services/account_guard.py`, tested in `tests/test_account_guard.py`):
+
+| Path | Protection |
+|---|---|
+| Job sources, company research, redirects | Every web request is checked before it is sent (redirects too); marketplace hosts (LinkedIn, licdn, lnkd.in, all Indeed domains, Glassdoor, XING, StepStone, Wellfound, Rozee, Mustakbil, Bayt and marketplaces you add) are refused. |
+| JobHunter's automated browser window | Refuses to open marketplace pages, and aborts every request to LinkedIn/Indeed from inside employer pages ("Apply with LinkedIn" buttons, Indeed pixels), checked in real Chrome. A sign-in stored in that window is therefore never sent. |
+| Sign-ins, "apply yourself" pages | Opened in your normal browser, which JobHunter cannot see or control. The old "Check sign-in" (which started the automated window) is removed. |
+| Data from marketplaces | Only job-alert e-mails they sent you (read from Gmail, links never opened) and text you paste (recruiter posts). |
+
+What remains your responsibility: applying on LinkedIn/Indeed yourself at a normal pace, and not installing other
+automation tools on those accounts.

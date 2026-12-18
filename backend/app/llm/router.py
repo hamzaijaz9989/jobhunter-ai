@@ -69,6 +69,16 @@ def _anthropic(model: str, system: str, prompt: str, max_tokens: int) -> str:
 GEMINI_THINKING_ROOM = 16384
 
 
+_gclient: tuple[str, Any] | None = None
+
+
+def _gemini_client(key: str, genai: Any) -> Any:
+    global _gclient
+    if _gclient is None or _gclient[0] != key:
+        _gclient = (key, genai.Client(api_key=key))
+    return _gclient[1]
+
+
 def _gemini(model: str, system: str, prompt: str, max_tokens: int) -> str:
     key = secrets().get("gemini_api_key")
     if not key:
@@ -76,7 +86,7 @@ def _gemini(model: str, system: str, prompt: str, max_tokens: int) -> str:
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=key)
+    client = _gemini_client(key, genai)
     # Gemini "thinking" models count their reasoning against max_output_tokens: leave room for it,
     # otherwise long tasks (cover letters, CVs) come back empty.
     r = client.models.generate_content(
@@ -135,6 +145,30 @@ def _routing() -> dict[str, Any]:
     return cfg
 
 
+# Models that just failed in a way that will not fix itself in seconds are skipped for a while, so every
+# later call does not first wait for the same failure (retired model, quota used up, overloaded service).
+_cooldown: dict[str, tuple[float, str]] = {}
+
+
+def _cooldown_for(err: str) -> float:
+    e = err.lower()
+    if "404" in e or "not_found" in e or "not found" in e or "invalid model" in e:
+        return 6 * 3600  # model retired / misspelled: until the routing is changed (or 6 h)
+    if "401" in e or "403" in e or "api key not valid" in e or "permission_denied" in e:
+        return 3600
+    if "429" in e or "resource_exhausted" in e or "rate limit" in e or "quota" in e:
+        m = re.search(r"retry in (\d+(?:\.\d+)?)s|retrydelay['\": ]+(\d+)s", e)
+        return min(max(float(next(g for g in m.groups() if g)) if m else 90.0, 30.0), 900.0)
+    if "503" in e or "unavailable" in e or "overloaded" in e or "529" in e:
+        return 60
+    return 0
+
+
+def cooling(spec: str) -> str | None:
+    until, why = _cooldown.get(spec, (0.0, ""))
+    return why if until > time.monotonic() else None
+
+
 def chain_for(tier: Tier) -> list[str]:
     cfg = _routing()
     chain = [cfg[tier]] + [m for m in cfg["fallbacks"] if m != cfg[tier]]
@@ -154,6 +188,9 @@ def complete(tier: Tier, system: str, prompt: str, *, max_tokens: int = 4000,
         if not fn:
             errors.append(f"{spec}: unknown provider")
             continue
+        if (why := cooling(spec)):
+            errors.append(f"{spec}: skipped for now ({why})")
+            continue
         t0 = time.monotonic()
         try:
             text = fn(model, system, prompt, max_tokens)
@@ -168,20 +205,35 @@ def complete(tier: Tier, system: str, prompt: str, *, max_tokens: int = 4000,
         except LLMUnavailable as e:
             errors.append(f"{spec}: {e}")
         except Exception as e:  # provider error -> try next
-            log.warning("LLM %s failed: %s", spec, e)
+            log.warning("LLM %s failed: %s", spec, str(e)[:300])
             errors.append(f"{spec}: {type(e).__name__}: {str(e)[:200]}")
+            if (pause := _cooldown_for(str(e))):
+                _cooldown[spec] = (time.monotonic() + pause, f"{str(e)[:60]}; retried after {int(pause // 60) or 1} min")
     raise LLMUnavailable("; ".join(errors) or "no models configured")
+
+
+_ollama_seen: tuple[float, bool, list[str]] = (0.0, False, [])
+
+
+def _ollama_models() -> tuple[bool, list[str]]:
+    """Ollama takes ~0.4 s to list its models; the answer is kept for 60 s."""
+    global _ollama_seen
+    if time.monotonic() - _ollama_seen[0] < 60:
+        return _ollama_seen[1], _ollama_seen[2]
+    ok, models = False, []
+    try:
+        r = httpx.get(get_settings().ollama_url.rstrip("/") + "/api/tags", timeout=2)
+        ok = r.status_code == 200
+        models = [m["name"] for m in r.json().get("models", [])]
+    except Exception:
+        pass
+    _ollama_seen = (time.monotonic(), ok, models)
+    return ok, models
 
 
 def provider_status() -> dict[str, Any]:
     st = secrets().status()
-    ollama_ok, ollama_models = False, []
-    try:
-        r = httpx.get(get_settings().ollama_url.rstrip("/") + "/api/tags", timeout=2)
-        ollama_ok = r.status_code == 200
-        ollama_models = [m["name"] for m in r.json().get("models", [])]
-    except Exception:
-        pass
+    ollama_ok, ollama_models = _ollama_models()
     return {
         "routing": _routing(),
         "providers": {

@@ -206,6 +206,9 @@ class BrowserService:
         except Exception as e:
             self.last_error = str(e)[:300]
             raise BrowserUnavailable(f"could not start {s.browser_channel}: {str(e)[:200]}") from e
+        from app.services.account_guard import BROWSER_PATTERN
+        # account protection: nothing in this automated window ever reaches LinkedIn / Indeed
+        self._ctx.route(BROWSER_PATTERN, lambda route: route.abort("blockedbyclient"))
         self._ctx.on("close", lambda *_: setattr(self, "_ctx", None))
         self._ctx.set_default_timeout(s.browser_timeout_s * 1000)
         return self._ctx
@@ -222,7 +225,14 @@ class BrowserService:
                 pass
             self._ctx = None
             page = self._context().new_page()
-        page.goto(url, wait_until="domcontentloaded")
+        try:
+            page.goto(url, wait_until="domcontentloaded")
+        except Exception as e:  # noqa: BLE001 - you closed the window meanwhile: reopen it once
+            if "closed" not in str(e).lower():
+                raise
+            self._ctx = None
+            page = self._context().new_page()
+            page.goto(url, wait_until="domcontentloaded")
         try:
             page.wait_for_load_state("networkidle", timeout=8000)
         except Exception:  # noqa: BLE001 - busy pages never go idle
@@ -240,17 +250,16 @@ class BrowserService:
 
     def open(self, url: str) -> dict[str, Any]:
         """Open a page for YOU (sign-in, a listing to apply on yourself). Nothing is clicked or typed."""
+        from app.services.account_guard import check
+        check(url)
+
         def run():
             p = self._page(url)
-            p.bring_to_front()
+            try:
+                p.bring_to_front()
+            except Exception:  # noqa: BLE001 - cosmetic only
+                pass
             return {"url": p.url, "title": p.title()}
-        return self.call(run)
-
-    def cookie_present(self, domains: list[str], name: str) -> bool:
-        """Reads the local cookie jar only (no network request)."""
-        def run():
-            urls = [f"https://{d.lstrip('.')}" for d in domains]
-            return any(c["name"] == name and c.get("value") for c in self._context().cookies(urls))
         return self.call(run)
 
     def inspect_and_fill(self, url: str, planned: list[dict] | None, shot: Path, *, submit: bool = False,
@@ -258,6 +267,11 @@ class BrowserService:
         """Open the form, read its fields; with `planned`, fill them; with submit=True, also send it.
 
         Returns {fields, fingerprint, state, screenshot, [result]} or raises HandOver."""
+        from app.services.account_guard import ProtectedHost, check
+        try:
+            check(url)
+        except ProtectedHost as e:
+            raise HandOver(f"{e}. Apply there yourself in your own browser.") from e
         def run():
             page = self._page(url)
             st = page.evaluate(STATE_JS)

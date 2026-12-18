@@ -22,6 +22,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from app.services.account_guard import ProtectedHost
+
 USER_AGENT = "JobHunterAI/0.6 (personal, non-commercial job search; runs locally)"
 
 # Tests install an httpx.MockTransport here; production uses the real network.
@@ -89,8 +91,10 @@ class Http:
         self.min_interval_s = max(0.0, min_interval_s)
         self.should_stop = should_stop
         self.requests = 0
+        from app.services.account_guard import httpx_hook
         self._client = httpx.Client(timeout=25, follow_redirects=True, transport=transport_override,
-                                    headers={"User-Agent": user_agent, "Accept": "application/json, */*"})
+                                    headers={"User-Agent": user_agent, "Accept": "application/json, */*"},
+                                    event_hooks={"request": [httpx_hook]})
         self._robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
 
     def close(self) -> None:
@@ -122,7 +126,12 @@ class Http:
             rp: urllib.robotparser.RobotFileParser | None = urllib.robotparser.RobotFileParser()
             try:
                 r = self._client.get(base + "/robots.txt")
-                if r.status_code in (401, 403):
+            except ProtectedHost:
+                r = None
+            try:
+                if r is None:
+                    rp = None
+                elif r.status_code in (401, 403):
                     rp.disallow_all = True  # type: ignore[union-attr]
                 elif r.status_code >= 400:
                     rp.allow_all = True  # type: ignore[union-attr]
@@ -146,6 +155,8 @@ class Http:
             self.requests += 1
             try:
                 r = self._client.get(url, params=params, headers=headers)
+            except ProtectedHost as e:
+                raise SourceBlocked(str(e)) from e
             except httpx.HTTPError as e:
                 if attempt == 2:
                     raise SourceError(f"network error: {type(e).__name__}") from e
