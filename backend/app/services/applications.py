@@ -123,12 +123,20 @@ def documents(db: Session, app: Application) -> list[dict[str, Any]]:
     r = db.get(Resume, app.resume_id) if app.resume_id else None
     if r and r.pdf_path:
         docs.append({"kind": "resume", "id": r.id, "path": r.pdf_path, "name": Path(r.pdf_path).name, "sha256": r.pdf_sha256,
-                     "version": r.version})
+                     "version": r.version, "checks": _checks(r.qa_report)})
     c = db.get(CoverLetter, app.cover_letter_id) if app.cover_letter_id else None
     if c and c.pdf_path:
         docs.append({"kind": "cover_letter", "id": c.id, "path": c.pdf_path, "name": Path(c.pdf_path).name,
-                     "sha256": c.pdf_sha256, "version": c.version})
+                     "sha256": c.pdf_sha256, "version": c.version, "checks": _checks(c.qa_report)})
     return docs
+
+
+def _checks(qa: dict | None) -> list[str]:
+    """Fact-check and proofreading notes to show next to a document (advisory, never blocking)."""
+    qa = qa or {}
+    out = [f"Removed (not in your verified profile): '{i.get('text', '')[:90]}'" for i in qa.get("issues", [])
+           if isinstance(i, dict) and i.get("text")]
+    return out + [w for w in qa.get("warnings", []) if not w.startswith("AI writing unavailable")][:20]
 
 
 def snapshot(db: Session, app: Application) -> dict[str, Any]:

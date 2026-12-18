@@ -271,7 +271,7 @@ def llm_extract(text: str, filename: str) -> tuple[list[dict[str, Any]], str]:
 
     res = complete("extraction", EXTRACTION_SYSTEM,
                    EXTRACTION_PROMPT.format(filename=filename, text=text[:60000]), max_tokens=8000,
-                   allow_local=False)  # a 3B local model is not reliable enough for this
+                   allow_local=False, expect_json=True)  # a 3B local model is not reliable enough for this
     data = res.json()
     items = data.get("items", []) if isinstance(data, dict) else []
     for it in items:

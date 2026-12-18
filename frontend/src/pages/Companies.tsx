@@ -176,7 +176,7 @@ export default function Companies() {
           <option value="open">With open vacancies</option><option value="all">All companies</option>
         </select>
       </div>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.15fr)', alignItems: 'start' }}>
+      <div className="grid split" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.15fr)', alignItems: 'start' }}>
         <div className="card">
           <table className="tbl">
             <thead><tr><th>Company</th><th>Trust</th><th>Open</th><th>Best</th></tr></thead>

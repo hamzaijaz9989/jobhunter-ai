@@ -104,7 +104,7 @@ def ai_draft(vp: dict, job: dict, analysis: dict | None, lang: str) -> tuple[dic
         lang="German" if lang == "de" else "English", title=job["title"], company=job["company"],
         req=", ".join((analysis or {}).get("required_skills", [])[:25]),
         resp="; ".join((analysis or {}).get("responsibilities", [])[:6]),
-        items=json.dumps(items, ensure_ascii=False, default=str)[:30000]), max_tokens=2500, allow_local=False)
+        items=json.dumps(items, ensure_ascii=False, default=str)[:30000]), max_tokens=2500, allow_local=False, expect_json=True)
     data = res.json()
     paras = []
     for p in data.get("paragraphs", []) if isinstance(data, dict) else []:

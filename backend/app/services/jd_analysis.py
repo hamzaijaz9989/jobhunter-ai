@@ -160,7 +160,7 @@ def analyze(title: str, description: str, profile_terms: list[str]) -> dict[str,
     base = heuristic_analysis(title, description, profile_terms)
     try:
         res = complete("reasoning", LLM_SYSTEM, LLM_PROMPT.format(title=title, text=description[:30000]),
-                       max_tokens=3000, allow_local=False)
+                       max_tokens=3000, allow_local=False, expect_json=True)
         data = res.json()
     except (LLMUnavailable, ValueError):
         return base

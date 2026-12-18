@@ -211,7 +211,7 @@ def llm_tailor(content: dict[str, Any], vp: dict, job: dict, analysis: dict) -> 
         lang="German" if content["language"] == "de" else "English", title=job.get("title"), company=job.get("company"),
         req=", ".join(analysis.get("required_skills", [])[:30]), resp="; ".join(analysis.get("responsibilities", [])[:8]),
         items=json.dumps(items, ensure_ascii=False, default=str)[:40000], years_note=years_note), max_tokens=4000,
-        allow_local=False)
+        allow_local=False, expect_json=True)
     data = res.json()
     out = json.loads(json.dumps(content))  # deep copy
     s = data.get("summary")

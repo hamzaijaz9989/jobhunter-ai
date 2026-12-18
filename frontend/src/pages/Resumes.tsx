@@ -127,7 +127,7 @@ function Detail({ id, onChanged }: { id: number; onChanged: () => void }) {
   const act = async (fn: () => Promise<unknown>, msg: string) => { try { await fn(); toast.show(msg); reload(); onChanged() } catch (e) { toast.show((e as Error).message, true) } }
   const stale = r.qa_report.recheck?.stale ?? []
   return (
-    <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)', alignItems: 'start' }}>
+    <div className="grid split" style={{ gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)', alignItems: 'start' }}>
       {toast.el}
       <div className="card" style={{ overflow: 'hidden' }}>
         <iframe title="Resume preview" src={`/api/resumes/${id}/file?format=pdf`} style={{ width: '100%', height: 820, border: 0, display: 'block' }} />

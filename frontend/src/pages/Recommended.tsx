@@ -16,7 +16,7 @@ export default function Recommended() {
         <div><h1>Recommended Jobs</h1><p>Open vacancies scoring at least {page.data?.threshold ?? '…'} (your lowest search-profile threshold). Scores only count skills and experience you have verified.</p></div>
         <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={fresh} onChange={e => setFresh(e.target.checked)} />Hide stale (older than 30 days)</label>
       </div>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.25fr) minmax(0, 1fr)', alignItems: 'start' }}>
+      <div className="grid split" style={{ gridTemplateColumns: 'minmax(0, 1.25fr) minmax(0, 1fr)', alignItems: 'start' }}>
         <JobTable page={page.data} sel={sel} onSel={setSel}
           empty="Nothing above your threshold yet. Run discovery, verify more profile facts, or adjust the threshold in Job Search Configuration." />
         {sel !== null ? <JobDetail id={sel} onChanged={page.reload} /> : <div className="card card-pad muted">Select a vacancy. <Link to="/discovery">All vacancies</Link></div>}

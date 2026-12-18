@@ -82,6 +82,10 @@ def generate_cover_letter(ctx: AgentContext, agent: str, inp: CoverIn) -> CoverO
         content, rep = CL.qa(CL.deterministic(vp, jobd, analysis, lang), vp, jobd)
     ctx.log(f"cover letter QA: {rep['sentences_checked']} sentences, {rep['sentences_removed']} removed", agent=agent)
     final = CL.finalize(content, vp, jobd, lang)
+    from app.services import proofread
+    proof = proofread.check(CL.plain_text(final), lang, use_ai=inp.use_ai)
+    warnings += proofread.warnings(proof)
+    ctx.log(f"proofreading: {len(proof['mechanical']) + len(proof['ai'])} finding(s)", agent=agent)
     with session_scope() as s:
         version = (s.scalar(select(func.count()).select_from(CoverLetter).where(CoverLetter.job_id == jobd["id"])) or 0) + 1
     base = (f"{CL.safe_filename(final['name'], 30)}_CoverLetter_{CL.safe_filename(jobd['company'], 30)}_"
@@ -98,7 +102,7 @@ def generate_cover_letter(ctx: AgentContext, agent: str, inp: CoverIn) -> CoverO
         c = CoverLetter(job_id=jobd["id"], version=version, language=lang, filename_base=base, content=final,
                         text=CL.plain_text(final), docx_path=str(docx_p), pdf_path=str(pdf_p),
                         pdf_sha256=hashlib.sha256(pdf_p.read_bytes()).hexdigest(), generation_method=method,
-                        qa_report={**rep, "warnings": warnings})
+                        qa_report={**rep, "warnings": warnings, "proofreading": proof})
         s.add(c)
         s.flush()
         cid = c.id

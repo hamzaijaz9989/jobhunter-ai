@@ -15,7 +15,7 @@ type Full = Row & {
   job: { id: number; title: string; company: string; location: string | null; url: string | null; apply_url: string | null; match_score: number | null; risk_gate: RiskGate }
   company_info: { id: number; name: string; trust_level: string | null; website: string | null; domain: string | null; summary: string | null } | null
   fields: Field[]; recipient_source: string | null; email_subject: string | null; email_body: string | null; gmail_draft_id: string | null
-  documents: { kind: string; id: number; name: string; sha256: string; version: number }[]
+  documents: { kind: string; id: number; name: string; sha256: string; version: number; checks?: string[] }[]
   submitted_documents: { kind: string; name: string; sha256: string }[] | null
   screenshot: boolean; result_screenshot: boolean; eml: boolean
   submission_evidence: { type: string; text?: string; url?: string; note?: string; message_id?: string; from?: string; subject?: string } | null
@@ -104,7 +104,7 @@ function Detail({ id, onChanged }: { id: number; onChanged: () => void }) {
         <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <div>
             <h2>{a.job.title}</h2>
-            <div className="muted">{a.job.company}{a.job.location ? ` · ${a.job.location}` : ''}{a.job.url && <> · <a href={a.job.url} target="_blank" rel="noreferrer noopener">original listing</a></>}</div>
+            <div className="muted clamp-2" title={a.job.location ?? undefined}>{a.job.company}{a.job.location ? ` · ${a.job.location}` : ''}{a.job.url && <> · <a href={a.job.url} target="_blank" rel="noreferrer noopener">original listing</a></>}</div>
             <div className="faint" style={{ fontSize: 12 }}>{METHOD[a.method]}{a.target_url && <> · <a href={a.target_url} target="_blank" rel="noreferrer noopener">{new URL(a.target_url).host} <ExternalLink size={10} /></a></>}</div>
           </div>
           <div className="stack" style={{ alignItems: 'flex-end', gap: 6 }}>
@@ -127,9 +127,11 @@ function Detail({ id, onChanged }: { id: number; onChanged: () => void }) {
       <div className="card"><div className="card-head"><h3>Documents</h3><span className="faint" style={{ fontSize: 12 }}>generated from your verified profile</span></div>
         <div className="card-pad stack" style={{ gap: 6, fontSize: 13 }}>
           {a.documents.length === 0 && <div className="muted">Created when the application is prepared.</div>}
-          {a.documents.map(d => <div key={d.kind} className="row" style={{ gap: 8 }}><FileText size={14} />
+          {a.documents.map(d => <div key={d.kind} className="row wrap" style={{ gap: 8 }}><FileText size={14} />
             <a href={`/api/applications/${id}/file/${d.kind}`}>{d.kind === 'resume' ? 'Resume' : 'Cover letter'} v{d.version}</a>
-            <span className="faint" style={{ fontSize: 11.5 }}>{d.name} · sha256 {d.sha256?.slice(0, 10)}…</span></div>)}
+            <span className="faint" style={{ fontSize: 11.5 }}>{d.name} · sha256 {d.sha256?.slice(0, 10)}…</span>
+            {(d.checks ?? []).length > 0 && <details style={{ marginLeft: 'auto', fontSize: 12 }}><summary className="faint">{d.checks!.length} note(s)</summary>
+              {d.checks!.map((w, k) => <div key={k} className="faint">• {w}</div>)}</details>}</div>)}
           {a.eml && <div className="row" style={{ gap: 8 }}><Mail size={14} /><a href={`/api/applications/${id}/file/eml`}>application-email.eml</a><span className="faint" style={{ fontSize: 11.5 }}>to send from any mail program</span></div>}
         </div>
       </div>
@@ -283,7 +285,7 @@ export default function Applications() {
         </select>
         <span className="faint" style={{ fontSize: 12.5 }}>Start an application from a vacancy (Job Discovery → Apply).</span>
       </div>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.35fr)', alignItems: 'start' }}>
+      <div className="grid split" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.35fr)', alignItems: 'start' }}>
         <div className="stack" style={{ gap: 12 }}>
           <div className="card">
             <table className="tbl">

@@ -148,6 +148,8 @@ class JobIn(BaseModel):
     description: str = Field(default="", max_length=100_000)
     location: str | None = Field(default=None, max_length=300)
     url: str | None = Field(default=None, max_length=1000, pattern=r"^(https?://.*)?$")
+    # the employer's own application page/form, when it differs from the listing (e.g. a job board link)
+    apply_url: str | None = Field(default=None, max_length=1000, pattern=r"^(https?://.*)?$")
     source: str | None = Field(default=None, max_length=60)  # marketplace key; detected from URL if omitted
 
 
@@ -175,7 +177,7 @@ def create_job(body: JobIn, db: Session = Depends(get_db)):
         "manual:" + hashlib.sha256(f"{body.url or ''}|{body.company}|{body.title}".lower().encode()).hexdigest()[:20]
     li = Listing(external_id=ext, title=body.title.strip(), company=body.company.strip(), url=det[2] if det else body.url,
                  location=body.location, description=desc, description_complete=bool(desc),
-                 raw={"imported": "manual"})
+                 apply_url=body.apply_url or None, raw={"imported": "manual"})
     outcome, job = upsert_listing(db, src, li, DedupeIndex.build(db))
     if desc and job.description != desc and outcome != "new" and job.needs_description:
         job.description, job.needs_description = desc, False
@@ -189,6 +191,8 @@ def create_job(body: JobIn, db: Session = Depends(get_db)):
 class JobPatch(BaseModel):
     status: Literal["active", "saved", "dismissed"] | None = None
     description: str | None = Field(default=None, min_length=50, max_length=100_000)
+    # set the employer's own application page you found (e.g. behind a job board's Apply button); "" clears it
+    apply_url: str | None = Field(default=None, max_length=1000, pattern=r"^(https?://.*)?$")
 
 
 @router.patch("/jobs/{job_id}")
@@ -198,6 +202,8 @@ def patch_job(job_id: int, body: JobPatch, db: Session = Depends(get_db)):
         raise HTTPException(409, f"this vacancy was merged into #{j.merged_into_id}")
     if body.status:
         j.status = body.status
+    if body.apply_url is not None:
+        j.apply_url = body.apply_url or None
     if body.description is not None:
         if j.description and not j.needs_description:
             raise HTTPException(409, "the stored original description is kept unchanged")

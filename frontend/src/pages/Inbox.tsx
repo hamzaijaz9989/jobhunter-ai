@@ -48,7 +48,7 @@ export default function Inbox() {
           {Object.entries(CLASS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </select>
       </div>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.1fr)', alignItems: 'start' }}>
+      <div className="grid split" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.1fr)', alignItems: 'start' }}>
         <div className="card">
           <table className="tbl"><tbody>
             {(page.data?.items ?? []).map(m => <tr key={m.id} onClick={() => setSel(m.id)} style={{ cursor: 'pointer', background: sel === m.id ? 'var(--brand-2)' : undefined, opacity: m.handled ? 0.7 : 1 }}>

@@ -126,7 +126,7 @@ export default function Discovery() {
         <button className="btn btn-sm" onClick={() => run('/api/jobs/maintenance/dedupe', {}, 'Duplicate scan queued')}><Copy size={13} />Find duplicates</button>
       </div>
       <div className="faint" style={{ fontSize: 12 }}>{page.data ? `${page.data.total} vacancies` : ''}</div>
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1.25fr) minmax(0, 1fr)', alignItems: 'start' }}>
+      <div className="grid split" style={{ gridTemplateColumns: 'minmax(0, 1.25fr) minmax(0, 1fr)', alignItems: 'start' }}>
         <JobTable page={page.data} sel={sel} onSel={setSel} empty="No vacancies match. Run discovery, import an alert email, or widen the filters." />
         {sel !== null ? <JobDetail id={sel} onChanged={() => { page.reload(); sum.reload() }} /> : <div />}
       </div>

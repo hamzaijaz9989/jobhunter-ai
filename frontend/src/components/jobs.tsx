@@ -70,6 +70,40 @@ function Bar({ v }: { v: number }) {
   </div>
 }
 
+const JOB_BOARDS = ['himalayas.app', 'remotive.com']
+const onBoard = (u: string | null) => { try { const h = new URL(u ?? '').hostname; return JOB_BOARDS.some(d => h === d || h.endsWith('.' + d)) } catch { return false } }
+
+/** The employer's own application page, when the listing is on a job board. JobHunter can fill that form for you. */
+function EmployerLink({ job, onSaved }: { job: JobFull; onSaved: () => void }) {
+  const toast = useToast()
+  const [v, setV] = useState('')
+  const [edit, setEdit] = useState(false)
+  const own = job.apply_url && !onBoard(job.apply_url) ? job.apply_url : null
+  if (!onBoard(job.url) && !onBoard(job.apply_url) && !edit) return null
+  const save = async (url: string) => {
+    try { await api.patch(`/api/jobs/${job.id}`, { apply_url: url }); toast.show(url ? 'Employer page saved' : 'Cleared'); setEdit(false); setV(''); onSaved() }
+    catch (e) { toast.show((e as Error).message, true) }
+  }
+  return (
+    <div className="banner stack" style={{ gap: 6, alignItems: 'stretch' }}>
+      {toast.el}
+      {own && !edit ? (
+        <div className="row wrap" style={{ gap: 8 }}>
+          <span>Employer's application page: <a href={own} target="_blank" rel="noreferrer noopener">{new URL(own).hostname}</a></span>
+          <button className="btn btn-sm" onClick={() => { setV(own); setEdit(true) }}>Change</button>
+          <button className="btn btn-sm" onClick={() => save('')}>Clear</button>
+        </div>
+      ) : (<>
+        <div style={{ fontSize: 13 }}>This vacancy is listed on a job board. If you find the employer's own application page (open the listing → Apply), paste it here and JobHunter can fill that form for you, still only sending after your approval.</div>
+        <div className="row" style={{ gap: 6 }}>
+          <input className="input" placeholder="https://jobs.lever.co/company/…" value={v} onChange={e => setV(e.target.value)} />
+          <button className="btn btn-sm btn-primary" disabled={!/^https?:\/\/\S+\.\S+/.test(v.trim())} onClick={() => save(v.trim())}>Save</button>
+        </div>
+      </>)}
+    </div>
+  )
+}
+
 export function JobDetail({ id, onChanged }: { id: number; onChanged: () => void }) {
   const toast = useToast()
   const { data: j, reload } = usePoll(() => api.get<JobFull>(`/api/jobs/${id}`), 8000, [id])
@@ -106,6 +140,7 @@ export function JobDetail({ id, onChanged }: { id: number; onChanged: () => void
           {j.status === 'dismissed' && <button className="btn btn-sm" onClick={() => act(() => api.patch(`/api/jobs/${id}`, { status: 'active' }), 'Restored')}>Restore</button>}
           {!j.needs_description && j.risk_gate.allowed && <Link className="btn btn-sm" to={`/resumes?job=${id}`}><FileText size={13} />Tailored resume</Link>}
         </div>
+        {j.status !== 'merged' && <EmployerLink job={j} onSaved={() => { reload(); onChanged() }} />}
         {j.status !== 'merged' && !j.needs_description && <ApplyBox jobId={id} allowed={j.risk_gate.allowed} />}
         {j.resumes.length > 0 && <div className="faint" style={{ fontSize: 12 }}>Resumes for this vacancy: {j.resumes.map(r => `v${r.version} (${r.template}, ${r.status})`).join(', ')}</div>}
       </div>

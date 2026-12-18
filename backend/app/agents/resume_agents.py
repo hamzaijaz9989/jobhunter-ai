@@ -37,6 +37,16 @@ from app.services.resume_builder import assemble, llm_tailor, profile_hash, stru
 from app.services.resume_qa import check_sentence, fact_check
 
 
+
+def _resume_text(content: dict) -> str:
+    """The prose of a resume (summary + bullets) for proofreading; names/dates/skills lists are facts, not prose."""
+    parts = [content["summary"]["text"]] if content.get("summary") else []
+    for sec in ("experience", "projects"):
+        for e in content.get(sec, []):
+            parts += [b["text"].rstrip(".") + "." for b in e.get("bullets", [])]
+    return " ".join(parts)
+
+
 class ResumeIn(BaseModel):
     job_id: int | None = None
     template: str = "modern"
@@ -152,11 +162,14 @@ class ResumeArchitectAgent(Agent):
         ctx.save_checkpoint(rendered=base)
 
         ats = ats_check(pdf_p, docx_p, content, analysis, [x.get("name", "") for x in vp["skill"]])
+        from app.services import proofread
+        proof = proofread.check(_resume_text(content), lang, use_ai=inp.use_ai and bool(jobd))
+        warnings += proofread.warnings(proof)
         with session_scope() as s:
             r = Resume(job_id=inp.job_id, parent_id=inp.parent_id, version=version, template=tpl.key, language=lang,
                        filename_base=base, content=content, profile_hash=profile_hash(full_vp),
                        docx_path=str(docx_p), pdf_path=str(pdf_p), docx_sha256=_sha(docx_p), pdf_sha256=_sha(pdf_p),
-                       generation_method=method, ats_report=ats, qa_report={**qa, "warnings": qa["warnings"] + warnings},
+                       generation_method=method, ats_report=ats, qa_report={**qa, "warnings": qa["warnings"] + warnings, "proofreading": proof},
                        ats_score=ats["score"], qa_passed=qa["passed"])
             s.add(r)
             s.flush()

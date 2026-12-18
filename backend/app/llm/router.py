@@ -142,7 +142,9 @@ def chain_for(tier: Tier) -> list[str]:
 
 
 def complete(tier: Tier, system: str, prompt: str, *, max_tokens: int = 4000,
-             allow_local: bool = True) -> LLMResult:
+             allow_local: bool = True, expect_json: bool = False) -> LLMResult:
+    """Try each model of the tier in order. With expect_json, a reply that is not valid JSON counts as a
+    failure of that model and the next one is tried (instead of giving up on the first malformed reply)."""
     errors = []
     for spec in chain_for(tier):
         provider, _, model = spec.partition(":")
@@ -157,6 +159,11 @@ def complete(tier: Tier, system: str, prompt: str, *, max_tokens: int = 4000,
             text = fn(model, system, prompt, max_tokens)
             if not text.strip():
                 raise LLMUnavailable("empty response")
+            if expect_json:
+                try:
+                    parse_json_block(text)
+                except ValueError as e:
+                    raise LLMUnavailable(f"reply was not valid JSON ({str(e)[:80]})") from None
             return LLMResult(text, provider, model, int((time.monotonic() - t0) * 1000))
         except LLMUnavailable as e:
             errors.append(f"{spec}: {e}")

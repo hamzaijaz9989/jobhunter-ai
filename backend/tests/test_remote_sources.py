@@ -83,3 +83,28 @@ def test_job_board_links_are_not_automated():
     assert A.suggest(job)["method"] == "marketplace_manual"
     with pytest.raises(ValueError, match="job board"):
         A.check_target("employer_form", "https://remotive.com/remote-jobs/sales/x-1")
+
+
+def test_migration_shortens_stored_long_locations():
+    import importlib.util
+    import pathlib
+    spec = importlib.util.spec_from_file_location(
+        "m6", pathlib.Path(__file__).parents[1] / "migrations/versions/0006_shorten_remote_locations.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    assert m.short("Remote (Fiji, India, Nepal, Pakistan, Tonga)") == "Remote (5 countries incl. Pakistan)"
+    assert m.short("Remote (Pakistan)") is None and m.short("Lahore") is None
+
+
+def test_employer_page_set_on_job_board_vacancy_enables_form_filling(client):
+    from types import SimpleNamespace
+
+    from app.services import applications as A
+    j = client.post("/api/jobs", json={"title": "Sales Development Representative", "company": "Boardco",
+                                       "url": "https://himalayas.app/companies/boardco/jobs/sdr",
+                                       "apply_url": "https://himalayas.app/companies/boardco/jobs/sdr?utm_source=api"}).json()
+    r = client.patch(f"/api/jobs/{j['id']}", json={"apply_url": "https://jobs.lever.co/boardco/123/apply"})
+    assert r.status_code == 200 and r.json()["apply_url"] == "https://jobs.lever.co/boardco/123/apply"
+    assert client.patch(f"/api/jobs/{j['id']}", json={"apply_url": "javascript:alert(1)"}).status_code == 422
+    job = SimpleNamespace(apply_url=r.json()["apply_url"], url=j["url"], description="", title="t", company="c")
+    assert A.suggest(job)["method"] == "employer_form"
