@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import html
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -20,6 +21,7 @@ from app.db import get_db, session_scope, utcnow
 from app.models import (Application, ApplicationEvent, Company, CoverLetter, EmailMessage, Job, JobListing, JobSource,
                         Marketplace, SavedAnswer)
 from app.services import applications as A
+from app.services import crm
 from app.services import gmail as G
 from app.services import marketplaces as M
 from app.services.companies import effective_level, risk_gate
@@ -48,7 +50,9 @@ def _app(a: Application, db: Session, full: bool = False) -> dict[str, Any]:
         "title": job.title if job else None, "company": job.company if job else None,
         "trust_level": job.trust_level if job else None, "created_at": a.created_at, "updated_at": a.updated_at,
         "approved_at": a.approved_at, "submitted_at": a.submitted_at, "needs_you_reason": a.needs_you_reason,
-        "recipient": a.recipient, "open_items": len(A.approval_problems(db, a, job)) if job and a.method in
+        "recipient": a.recipient, "location": job.location if job else None,
+        "marketplace": crm.marketplace_of(db, a, job) if job else None, "interview_at": a.interview_at,
+        "archived": bool(a.archived_at), "open_items": len(A.approval_problems(db, a, job)) if job and a.method in
         ("employer_form", "email") and a.status in ("awaiting_approval", "needs_you") else 0}
     if not full:
         return d
@@ -60,7 +64,8 @@ def _app(a: Application, db: Session, full: bool = False) -> dict[str, Any]:
                                   "website": comp.website, "domain": comp.domain, "summary": comp.summary},
         "fields": a.fields or [], "form_fingerprint": a.form_fingerprint, "recipient_source": a.recipient_source,
         "email_subject": a.email_subject, "email_body": a.email_body, "gmail_draft_id": a.gmail_draft_id,
-        "documents": [{k: x[k] for k in ("kind", "id", "name", "sha256", "version")} for x in A.documents(db, a)],
+        "documents": [{k: x.get(k) for k in ("kind", "id", "name", "sha256", "version", "checks")} for x in A.documents(db, a)],
+        "archived_documents": [{k: x[k] for k in ("kind", "name", "sha256", "bytes")} for x in (a.record or {}).get("documents", [])],
         "submitted_documents": a.documents if a.status in A.SENT else None,
         "screenshot": bool(a.screenshot_path and Path(a.screenshot_path).exists()),
         "result_screenshot": bool(a.result_screenshot_path and Path(a.result_screenshot_path).exists()),
@@ -76,20 +81,30 @@ def _app(a: Application, db: Session, full: bool = False) -> dict[str, Any]:
                     "classification": m.classification} for m in db.scalars(
             select(EmailMessage).where(EmailMessage.application_id == a.id).order_by(EmailMessage.id.desc()))],
         "marketplace": M.marketplace_for_url(a.target_url),
+        "record": a.record, "archived_at": a.archived_at, "notes": a.notes,
+        "duplicates": crm.find_duplicates(db, job) if job else [],
     })
     return d
 
 
 @router.get("/applications")
-def list_applications(db: Session = Depends(get_db), status: str | None = None, job_id: int | None = None):
-    q = select(Application).order_by(Application.updated_at.desc())
-    if status:
-        q = q.where(Application.status.in_(status.split(",")))
+def list_applications(db: Session = Depends(get_db), status: str | None = None, job_id: int | None = None,
+                      q: str | None = Query(None, max_length=200), company: str | None = Query(None, max_length=200),
+                      title: str | None = Query(None, max_length=200), location: str | None = Query(None, max_length=200),
+                      marketplace: str | None = Query(None, max_length=120), applied_from: datetime | None = None,
+                      applied_to: datetime | None = None, sort: Literal["updated", "applied", "company", "status"] = "updated",
+                      limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)):
+    """Application history: search (company, title, description, notes, recipient, linked e-mails) and filters."""
     if job_id:
-        q = q.where(Application.job_id == job_id)
-    items = [_app(a, db) for a in db.scalars(q.limit(500))]
+        rows = list(db.scalars(select(Application).where(Application.job_id == job_id).order_by(Application.id.desc())))
+        total = len(rows)
+    else:
+        rows, total = crm.search(db, q=q, company=company, title=title, location=location, marketplace=marketplace,
+                                 status=status.split(",") if status else None, applied_from=applied_from,
+                                 applied_to=applied_to, sort=sort, limit=limit, offset=offset)
     by = dict(db.execute(select(Application.status, func.count()).group_by(Application.status)).all())
-    return {"items": items, "by_status": by}
+    return {"items": [_app(a, db) for a in rows], "total": total, "by_status": by,
+            "pipeline": crm.pipeline_counts(db)}
 
 
 @router.get("/applications/suggest/{job_id}")
@@ -100,7 +115,11 @@ def suggest_method(job_id: int, db: Session = Depends(get_db)):
 
 @router.get("/applications/{aid}")
 def get_application(aid: int, db: Session = Depends(get_db)):
-    return _app(db.get(Application, aid) or _404("application not found"), db, True)
+    a = db.get(Application, aid) or _404("application not found")
+    if a.status in A.SENT and not a.archived_at:  # submitted before Phase 7: freeze it now
+        crm.archive(db, a)
+        A.event(db, a, "archived", "Record frozen (submitted before archiving existed)", "system")
+    return _app(a, db, True)
 
 
 class AppCreate(BaseModel):
@@ -109,6 +128,8 @@ class AppCreate(BaseModel):
     target_url: str | None = Field(default=None, max_length=1000)
     recipient: str | None = Field(default=None, max_length=320)
     recipient_note: str | None = Field(default=None, max_length=300)
+    # the same company + title already has an application from another listing: you confirm it is a different job
+    confirm_different_position: bool = False
 
 
 def _set_recipient(a: Application, job: Job, recipient: str | None, note: str | None) -> None:
@@ -149,6 +170,13 @@ def create_application(body: AppCreate, db: Session = Depends(get_db)):
                                                    Application.status.in_(A.ACTIVE + A.SENT)))
     if existing:
         raise HTTPException(409, f"there is already an application for this vacancy (#{existing.id}, {existing.status})")
+    dups = crm.find_duplicates(db, job)
+    if dups and not body.confirm_different_position:
+        d0 = dups[0]
+        raise HTTPException(409, f"possible duplicate: application #{d0['application_id']} ({d0['status']}) for "
+                                 f"'{d0['title']}' at {d0['company']}"
+                                 f"{' via ' + d0['marketplace'] if d0.get('marketplace') else ''}. If this is a "
+                                 f"different position, confirm it (confirm_different_position).")
     sug = A.suggest(job)
     method = body.method or sug["method"]
     target = body.target_url or (job.apply_url or job.url if method != "employer_form" else sug["target_url"])
@@ -164,6 +192,9 @@ def create_application(body: AppCreate, db: Session = Depends(get_db)):
         _set_recipient(a, job, body.recipient, body.recipient_note)
     A.event(db, a, "created", f"Application created ({method.replace('_', ' ')})", "user",
             {"target_url": target, "suggested": sug["method"]})
+    if dups:
+        A.event(db, a, "duplicate_confirmed", "You confirmed this is a different position than application(s) "
+                + ", ".join(f"#{d['application_id']}" for d in dups), "user")
     if job.status == "active":
         job.status = "saved"
     tid = _enqueue(db, a.id, "prepare")
@@ -313,6 +344,7 @@ class StatusIn(BaseModel):
     status: Literal["response_received", "interview_scheduled", "interview_completed", "offer", "rejected",
                     "withdrawn", "listing_expired"]
     note: str | None = Field(default=None, max_length=1000)
+    when: datetime | None = None  # interview date/time, offer date...
 
 
 @router.post("/applications/{aid}/status")
@@ -322,9 +354,47 @@ def set_status(aid: int, body: StatusIn, db: Session = Depends(get_db)):
         raise HTTPException(409, "a submission is in progress")
     if body.status not in ("withdrawn", "listing_expired") and a.status not in A.SENT:
         raise HTTPException(409, "replies and interviews can be recorded once the application was submitted")
-    A.mark(db, a, body.status, body.note or "updated by you", "user")
+    if body.status == "interview_scheduled" and body.when:
+        a.interview_at = body.when
+    A.mark(db, a, body.status, (body.note or "updated by you") + (f" (date: {body.when:%Y-%m-%d %H:%M})" if body.when else ""),
+           "user", {"when": body.when.isoformat()} if body.when else None)
     audit("user", "application.status", f"application:{aid}", {"status": body.status}, db=db)
     return _app(a, db, True)
+
+
+class NotesIn(BaseModel):
+    notes: str = Field(max_length=10_000)
+
+
+@router.put("/applications/{aid}/notes")
+def set_notes(aid: int, body: NotesIn, db: Session = Depends(get_db)):
+    """Your own notes on an application (not part of the frozen record)."""
+    a = db.get(Application, aid) or _404("application not found")
+    a.notes = body.notes.strip() or None
+    return {"id": a.id, "notes": a.notes}
+
+
+@router.get("/applications/{aid}/export")
+def export_application(aid: int, db: Session = Depends(get_db)):
+    """Download the complete record (frozen vacancy + company, history, e-mails, archived files) as a ZIP."""
+    a = db.get(Application, aid) or _404("application not found")
+    data = crm.export_zip(db, a)
+    audit("user", "application.export", f"application:{aid}", {"bytes": len(data)}, db=db)
+    return Response(data, media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="application-{aid}-record.zip"'})
+
+
+@router.get("/applications/{aid}/archived/{name}")
+def archived_file(aid: int, name: str, db: Session = Depends(get_db)):
+    """One of the read-only copies archived when the application was submitted."""
+    a = db.get(Application, aid) or _404("application not found")
+    doc = next((d for d in (a.record or {}).get("documents", []) if d["name"] == name), None)
+    if not doc:
+        _404("file not archived")
+    path = Path(doc["archive_path"]).resolve()
+    if crm.archive_dir(aid).resolve() != path.parent or not path.is_file():
+        _404("file not available")
+    return FileResponse(path, filename=path.name)
 
 
 @router.post("/applications/{aid}/open")
@@ -356,8 +426,11 @@ def app_file(aid: int, name: Literal["screenshot", "result", "eml", "resume", "c
     elif name == "eml":
         p = str(A.app_dir(aid) / "application-email.eml")
     else:
+        # after submission: the archived read-only copy of exactly what was sent
+        arch = next((x for x in (a.record or {}).get("documents", [])
+                     if x["kind"] == name and x["name"].lower().endswith(".pdf")), None)
         d = next((x for x in A.documents(db, a) if x["kind"] == name), None)
-        p = d["path"] if d else None
+        p = arch["archive_path"] if arch else (d["path"] if d else None)
     if not p or not Path(p).is_file():
         _404("file not available")
     path = Path(p).resolve()

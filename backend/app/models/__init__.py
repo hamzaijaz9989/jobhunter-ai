@@ -358,6 +358,12 @@ class Application(Base):
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+    # ---- Phase 7: CRM. `record` is frozen when the application is submitted: vacancy, company, answers and
+    # the archived copies of the exact documents sent. Later profile/resume changes never alter it.
+    record: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime)
+    interview_at: Mapped[datetime | None] = mapped_column(DateTime)
+    notes: Mapped[str | None] = mapped_column(Text)  # your own notes (editable, not part of the frozen record)
 
 
 class ApplicationEvent(Base):

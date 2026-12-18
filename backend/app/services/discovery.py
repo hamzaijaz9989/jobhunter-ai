@@ -21,8 +21,8 @@ from app.services.jd_analysis import detect_language
 from app.services.sources.base import Listing
 
 _GENDER = re.compile(r"\((?:[mwfdxi]\s*[/|,]\s*){1,3}[mwfdxi]\)|\b(all genders|alle geschlechter)\b|\*in\b|:in\b", re.I)
-_LEGAL = re.compile(r"\b(gmbh|ag|se|ug|kg|kgaa|ohg|gbr|e\.?\s?v|co|inc|ltd|llc|plc|bv|sarl|sa|s\.?a|limited|"
-                    r"holding|group|gruppe|deutschland|germany)\b\.?", re.I)
+_LEGAL = re.compile(r"\b(private\s+limited|gmbh|ag|se|ug|kg|kgaa|ohg|gbr|e\.?\s?v|co|inc|ltd|pvt|smc|pte|llc|plc|bv|sarl|sa|s\.?a|limited|"
+                    r"holding|group|gruppe|deutschland|germany|pakistan)\b\.?", re.I)
 _KEEP_QUERY = {"jk", "gh_jid", "id", "jobid", "job_id", "refnr"}
 
 

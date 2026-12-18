@@ -208,3 +208,9 @@ def mark(db: Session, app: Application, status: str, message: str, actor: str = 
     app.status = status
     app.updated_at = utcnow()
     event(db, app, "status", f"{old} → {status}: {message}", actor, details)
+    if status == "submitted" and not app.archived_at:
+        from app.services.crm import archive
+        app.submitted_at = app.submitted_at or utcnow()
+        app.documents = documents(db, app)
+        archive(db, app)
+        event(db, app, "archived", f"Record frozen: {len(app.record['documents'])} file(s) archived read-only", "system")

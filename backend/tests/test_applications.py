@@ -157,7 +157,7 @@ def test_custom_marketplace_and_no_marketplace_automation(client):
     assert imp["marketplace"] == "jobware" and imp["new"] == 1
     jid = imp["jobs"][0]["id"]
     # a marketplace page is never automated
-    r = client.post("/api/applications", json={"job_id": jid, "method": "employer_form",
+    r = client.post("/api/applications", json={"confirm_different_position": True, "job_id": jid, "method": "employer_form",
                                                "target_url": "https://www.linkedin.com/jobs/view/4012345678/"})
     assert r.status_code == 400 and "marketplace" in r.json()["detail"]
     assert client.get(f"/api/applications/suggest/{jid}").json()["method"] == "marketplace_manual"
@@ -258,7 +258,7 @@ def test_employer_form_prepared_approved_and_submitted_in_real_browser(client, v
         s.add(SavedAnswer(question="Work permit needed?", keywords=["work permit"], answer="No"))
     jid = _job(apply_url=form_site.base + "/form", url="https://nordwind-logistik.example/jobs/1")
     client.post("/api/system/start")
-    r = client.post("/api/applications", json={"job_id": jid})
+    r = client.post("/api/applications", json={"confirm_different_position": True, "job_id": jid})
     assert r.status_code == 200, r.text
     aid, tid = r.json()["id"], r.json()["task_id"]
     assert r.json()["method"] == "employer_form"
@@ -300,7 +300,7 @@ def test_employer_form_prepared_approved_and_submitted_in_real_browser(client, v
 
 def _prepared(client, url):
     jid = _job(apply_url=url, title="Data Engineer")
-    a = client.post("/api/applications", json={"job_id": jid}).json()
+    a = client.post("/api/applications", json={"confirm_different_position": True, "job_id": jid}).json()
     _wait(client, a["task_id"])
     d = client.get(f"/api/applications/{a['id']}").json()
     f = {x["label"]: x for x in d["fields"]}
@@ -469,10 +469,10 @@ def test_gmail_connect_send_after_approval_and_inbox_sync(client, vp, google, en
     assert st["connected"] and st["email"] == "robin@example.test"
 
     jid = _job(title="Backend Developer", description=JD + "\n\nBitte senden Sie Ihre Bewerbung an karriere@nordwind-logistik.de")
-    r = client.post("/api/applications", json={"job_id": jid, "method": "email", "recipient": "boss@other.example"})
+    r = client.post("/api/applications", json={"confirm_different_position": True, "job_id": jid, "method": "email", "recipient": "boss@other.example"})
     assert r.status_code == 400 and "where you got it" in r.json()["detail"]
     client.post("/api/system/start")
-    r = client.post("/api/applications", json={"job_id": jid, "method": "email"})
+    r = client.post("/api/applications", json={"confirm_different_position": True, "job_id": jid, "method": "email"})
     aid = r.json()["id"]
     _wait(client, r.json()["task_id"])
     a = client.get(f"/api/applications/{aid}").json()
