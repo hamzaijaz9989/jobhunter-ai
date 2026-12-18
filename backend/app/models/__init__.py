@@ -364,6 +364,8 @@ class Application(Base):
     archived_at: Mapped[datetime | None] = mapped_column(DateTime)
     interview_at: Mapped[datetime | None] = mapped_column(DateTime)
     notes: Mapped[str | None] = mapped_column(Text)  # your own notes (editable, not part of the frozen record)
+    # ---- Phase 9: your own label for an application approach you want to compare (e.g. "short letter")
+    experiment_tag: Mapped[str | None] = mapped_column(String(60))
 
 
 class ApplicationEvent(Base):
@@ -429,3 +431,31 @@ class EmailMessage(Base):
     company_id: Mapped[int | None] = mapped_column(ForeignKey("companies.id", ondelete="SET NULL"))
     handled: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class InterviewPrep(Base):
+    """Interview preparation for one application (only after a relevant response). Answers cite verified facts."""
+
+    __tablename__ = "interview_preps"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    application_id: Mapped[int] = mapped_column(ForeignKey("applications.id", ondelete="CASCADE"), index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    trigger: Mapped[str | None] = mapped_column(String(120))
+    generation_method: Mapped[str] = mapped_column(String(60))
+    content: Mapped[dict[str, Any]] = mapped_column(JSON)
+    qa_report: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class MockAttempt(Base):
+    """One practice answer in the mock interview, with feedback."""
+
+    __tablename__ = "mock_attempts"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    prep_id: Mapped[int] = mapped_column(ForeignKey("interview_preps.id", ondelete="CASCADE"), index=True)
+    question: Mapped[str] = mapped_column(Text)
+    answer: Mapped[str] = mapped_column(Text)
+    feedback: Mapped[dict[str, Any] | None] = mapped_column(JSON)  # deterministic checks
+    ai_feedback: Mapped[dict[str, Any] | None] = mapped_column(JSON)  # optional model review
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+

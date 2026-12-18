@@ -10,7 +10,8 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import applications_api, companies_api, jobs_api, profile_api, resumes_api, settings_api, system
+from app.api import (applications_api, companies_api, intelligence_api, jobs_api, profile_api, resumes_api,
+                     settings_api, system)
 from app.config import PROJECT_ROOT, get_settings
 from app.core.engine import engine
 from app.core.logs import activity, configure_logging
@@ -54,6 +55,7 @@ def create_app() -> FastAPI:
     app.include_router(jobs_api.router)
     app.include_router(companies_api.router)
     app.include_router(applications_api.router)
+    app.include_router(intelligence_api.router)
 
     if FRONTEND_DIST.exists():
         app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")

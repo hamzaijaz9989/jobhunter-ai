@@ -214,3 +214,8 @@ def mark(db: Session, app: Application, status: str, message: str, actor: str = 
         app.documents = documents(db, app)
         archive(db, app)
         event(db, app, "archived", f"Record frozen: {len(app.record['documents'])} file(s) archived read-only", "system")
+    if status in ("response_received", "interview_scheduled", "interview_completed", "offer"):
+        from app.services.interview_prep import activate
+        db.flush()
+        if activate(db, app, f"status: {status}"):
+            event(db, app, "interview_prep", "Interview preparation started automatically", "system")

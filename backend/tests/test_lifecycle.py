@@ -117,7 +117,7 @@ def test_unknown_agent_rejected():
 
 
 def test_planned_agent_fails_permanently(client, engine_stopped):
-    tid, _ = Engine.enqueue("interview_prep", {}, idempotency_key="planned-1", max_attempts=1)
+    tid, _ = Engine.enqueue("linkedin_recruiter", {}, idempotency_key="planned-1", max_attempts=1)
     client.post("/api/system/start")
     wait_for(lambda: _task(tid)["status"] == "failed")
     assert "not implemented" in _task(tid)["error"]

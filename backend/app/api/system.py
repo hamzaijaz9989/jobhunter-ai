@@ -78,8 +78,8 @@ SECTIONS = [
     ("recommended", "Recommended Jobs", 4, True), ("search-config", "Job Search Configuration", 4, True),
     ("resumes", "Resume Library", 3, True), ("profile", "Master Professional Profile", 2, True),
     ("applications", "Application History", 7, True), ("companies", "Company Research", 5, True),
-    ("inbox", "Gmail & Recruiter Inbox", 8, True), ("interviews", "Interview Preparation", 9, False),
-    ("career", "Career Recommendations", 9, False), ("analytics", "Application Analytics", 9, False),
+    ("inbox", "Gmail & Recruiter Inbox", 8, True), ("interviews", "Interview Preparation", 9, True),
+    ("career", "Career Recommendations", 9, True), ("analytics", "Application Analytics", 9, True),
     ("marketplaces", "Job Marketplace Management", 4, True), ("settings", "Settings", 1, True),
     ("activity", "Agent Activity & Logs", 1, True),
 ]

@@ -6,6 +6,8 @@ from pydantic import BaseModel
 from app.agents.base import Agent, AgentContext, PlannedAgent
 from app.agents.application_agents import ApplicationAgent, CoverLetterAgent, GmailIntelligenceAgent
 from app.agents.company_agent import CompanyInvestigationAgent
+from app.agents.intelligence_agents import (ApplicationAnalyticsAgent, CareerDevelopmentAgent,
+                                            InterviewPrepAgent, MockCoachAgent)
 from app.agents.discovery_agents import (DuplicateDetectionAgent, JobDiscoveryAgent, JobFreshnessAgent,
                                          JobMatchingAgent)
 from app.agents.profile_agent import ProfileIntelligenceAgent
@@ -57,9 +59,10 @@ _AGENTS: dict[str, Agent] = {a.name: a for a in [
     ApplicationAgent(),
     GmailIntelligenceAgent(),
     _planned("linkedin_recruiter", "LinkedIn Recruiter Opportunity Agent", 6, "Turns user-provided recruiter posts into opportunities; never invents recipients."),
-    _planned("interview_prep", "Interview Preparation Agent", 9, "Activates on interview invitations; prepares questions/answers from the submitted resume."),
-    _planned("career_development", "Career Development Agent", 9, "Finds skill gaps from real job-market evidence."),
-    _planned("application_analytics", "Application Analytics Agent", 9, "Measures response/interview rates by resume version, source, title, industry."),
+    InterviewPrepAgent(),
+    MockCoachAgent(),
+    CareerDevelopmentAgent(),
+    ApplicationAnalyticsAgent(),
 ]}
 
 
