@@ -98,7 +98,13 @@ export function GmailCard() {
       <div className="card-pad stack" style={{ gap: 8, fontSize: 13 }}>
         <div className="muted">Reads job-related e-mails (recruiter replies, job alerts) and creates drafts. Sending happens only after you approve an application. Permissions requested: read + compose — no delete, no settings. Your Google password is never seen; the access token is stored encrypted on this PC.</div>
         {g && !g.client_configured && <div className="stack" style={{ gap: 6 }}>
-          <div><b>Step 1 — your Google OAuth client.</b> Create it once in Google Cloud (see CONFIGURATION.md, “Gmail”): application type <i>Desktop app</i>, Gmail API enabled, your address added as test user. Paste the downloaded JSON here:</div>
+          <div><b>Step 1 — your Google OAuth client.</b> Create it once in Google Cloud (see CONFIGURATION.md, “Gmail”): application type <i>Desktop app</i>, Gmail API enabled, your address added as test user. Then choose the downloaded file <span className="mono">client_secret_….json</span>:</div>
+          <div><input type="file" accept=".json,application/json" onChange={async e => {
+            const f = e.target.files?.[0]; if (!f) return
+            const text = await f.text(); e.target.value = ''
+            run(() => api.put('/api/gmail/client', { client_json: text }), 'OAuth client saved (encrypted)')
+          }} /></div>
+          <div className="faint" style={{ fontSize: 12 }}>or paste its contents:</div>
           <textarea className="input mono" rows={4} placeholder='{"installed": {"client_id": "….apps.googleusercontent.com", …}}' value={json} onChange={e => setJson(e.target.value)} />
           <div><button className="btn btn-sm" disabled={json.length < 20} onClick={() => run(() => api.put('/api/gmail/client', { client_json: json }).then(() => setJson('')), 'OAuth client saved (encrypted)')}>Save client</button></div>
         </div>}
