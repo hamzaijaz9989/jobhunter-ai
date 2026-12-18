@@ -1,6 +1,6 @@
 # Implementation Status
 
-_Last updated: 2026-12-18 — end of Phase 5 (Company Intelligence)._
+_Last updated: 2026-12-18 — end of Phase 6 (Application Engine) + Gmail part of Phase 8._
 
 Legend: ✅ done & tested · 🟡 partial · ⬜ not started
 
@@ -113,10 +113,30 @@ exact, so e.g. "PricewaterhouseCoopers GmbH WPG" (registered with the long form
 "Wirtschaftsprüfungsgesellschaft") stays "needs verification"; fraud detection is
 rule-based and catches typical patterns, not every scam.
 
-## Phases 6–10 ⬜
+## Phase 6 — Application Engine ✅ (+ Gmail from Phase 8)
 
-Not started. Next: **Phase 6 — Application Engine** (supporting documents, approval
-dashboard, application preparation, permitted submission).
+| Item | Status | Evidence |
+|---|---|---|
+| Cover letters (EN/DE, DOCX + PDF) from verified facts only; AI draft is fact-checked sentence by sentence, unsupported sentences dropped, deterministic fallback | ✅ | `test_cover_letter_is_fact_checked` |
+| Applications with status history, timeline and audit; one active application per vacancy; high-risk vacancies refused | ✅ | API tests |
+| Employer application forms: real Edge (Playwright) reads the form, fills it from your verified profile, documents and **your saved answers**, screenshots the preview **without sending** | ✅ | `test_employer_form_prepared_approved_and_submitted_in_real_browser` (real headless Edge against a local test form) |
+| Never auto-filled: salary, notice period, start date, work permit, gender/diversity, "company" fields; declarations/consent never ticked — you confirm each one | ✅ | `test_form_plan_uses_only_verified_facts_and_your_answers` |
+| Approval screen: every answer, its source, the documents, the screenshot; approval frozen as a snapshot hash — any later change withdraws it | ✅ | tests + browser check |
+| Submission only after approval; a changed form, sign-in wall, CAPTCHA, missing submit button or extra step is handed to you; no confirmation → "result unclear", never "submitted"; never submitted twice (crash → "result unclear") | ✅ | `test_captcha_is_handed_over_…`, `test_submit_refuses_without_valid_approval`, `test_closed_browser_window_…` |
+| Marketplaces (LinkedIn, Indeed, StepStone, XING, Wellfound): accounts page, you sign in yourself in JobHunter's browser window; listing opened for you, you apply, then "I submitted it" with a note | ✅ manual by design | their terms forbid bots; marketplace URLs are refused for automation (tested) |
+| Add your own job marketplace (domains, job-link pattern validated against an example, alert senders, sign-in page) — recognised in imports and alerts | ✅ | `test_custom_marketplace_and_no_marketplace_automation` |
+| Gmail: OAuth (PKCE, one-time state), read + compose scopes only; application e-mail as Gmail draft with resume + cover letter; sent only after approval; recipient must come from the vacancy, a received e-mail or you (with a note) | ✅ | `test_gmail_connect_send_after_approval_and_inbox_sync` (mocked Google endpoints) |
+| Inbox: recruiter replies classified (interview, rejection, documents request, confirmation, job alert), linked to applications, status updated; job-alert e-mails become vacancies; reading never sends | ✅ | same test |
+| UI: Applications (approval screen, standard answers), Apply on vacancies, Marketplace accounts + Add marketplace, Gmail card in Settings, Inbox | ✅ | browser check on demo data (fictional profile, local test form) |
+
+Known limitations: single-page forms only — multi-step forms and forms behind a sign-in are
+prepared up to that point and handed to you; JavaScript-heavy custom widgets (e.g. searchable
+drop-downs) may need you; Gmail is untested against the live Google service until you create
+your OAuth client (Testing mode refresh tokens expire after 7 days — reconnect then).
+
+## Phases 7, 9, 10 ⬜ (Phase 8 partly done)
+
+Next: interview preparation, career recommendations, analytics; LinkedIn recruiter agent.
 
 ## What you need to configure
 
@@ -125,8 +145,10 @@ dashboard, application preparation, permitted submission).
 3. Create a search profile (Job Search Configuration) and review sources (Job Marketplace Management).
 4. Optional: free Adzuna developer key (`adzuna_app_id`, `adzuna_app_key`), then enable Adzuna.
 5. Optional: a contact (e-mail or URL) under Settings → Company research to enable Wikidata lookups.
-6. For later phases: Google OAuth client (Gmail).
+6. Gmail: your own Google OAuth client (CONFIGURATION.md §5), then Settings → Gmail → Connect.
+7. Marketplace accounts: Job Marketplace Management → Open sign-in, sign in yourself.
+8. Applications → Your standard answers (notice period, start date, work permit, salary).
 
 ## Test summary
 
-`backend: 52 passed` (`python -m pytest -q`). Frontend: type-checked production build.
+`backend: 60 passed` (`python -m pytest -q`). Frontend: type-checked production build.

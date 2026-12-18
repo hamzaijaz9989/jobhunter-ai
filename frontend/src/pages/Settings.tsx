@@ -3,6 +3,7 @@ import { KeyRound, Trash2 } from 'lucide-react'
 import { api } from '../api'
 import { usePoll } from '../hooks'
 import { useToast } from '../App'
+import { GmailCard } from '../components/accounts'
 
 type Secret = { name: string; label: string; set: boolean }
 type Models = {
@@ -74,7 +75,7 @@ export default function Settings() {
       <div className="card">
         <div className="card-head"><h3><KeyRound size={15} style={{ verticalAlign: -2 }} /> API keys & credentials</h3></div>
         <table className="tbl"><tbody>
-          {(secrets.data ?? []).filter(s => s.name !== 'google_oauth_token').map(s => <SecretRow key={s.name} s={s} onChange={secrets.reload} />)}
+          {(secrets.data ?? []).filter(s => !['google_oauth_token', 'google_oauth_client'].includes(s.name)).map(s => <SecretRow key={s.name} s={s} onChange={secrets.reload} />)}
         </tbody></table>
       </div>
 
@@ -107,6 +108,8 @@ export default function Settings() {
           </div>
         )}
       </div>
+
+      <GmailCard />
 
       <ResearchContact />
 

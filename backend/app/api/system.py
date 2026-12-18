@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.core.engine import engine
 from app.core.security import COOKIE_NAME, token_matches
 from app.db import get_db
-from app.models import (ActivityLog, AuditLog, Document, Job, Notification, ProfileIssue, ProfileItem, Resume,
+from app.models import (ActivityLog, Application, AuditLog, Document, Job, Notification, ProfileIssue, ProfileItem, Resume,
                         SystemRun, Task)
 from app.services.health import probe_all
 from app.api.jobs_api import _threshold
@@ -77,8 +77,8 @@ SECTIONS = [
     ("overview", "Overview", 1, True), ("discovery", "Job Discovery", 4, True),
     ("recommended", "Recommended Jobs", 4, True), ("search-config", "Job Search Configuration", 4, True),
     ("resumes", "Resume Library", 3, True), ("profile", "Master Professional Profile", 2, True),
-    ("applications", "Application History", 7, False), ("companies", "Company Research", 5, True),
-    ("inbox", "Gmail & Recruiter Inbox", 8, False), ("interviews", "Interview Preparation", 9, False),
+    ("applications", "Applications", 6, True), ("companies", "Company Research", 5, True),
+    ("inbox", "Gmail & Recruiter Inbox", 8, True), ("interviews", "Interview Preparation", 9, False),
     ("career", "Career Recommendations", 9, False), ("analytics", "Application Analytics", 9, False),
     ("marketplaces", "Job Marketplace Management", 4, True), ("settings", "Settings", 1, True),
     ("activity", "Agent Activity & Logs", 1, True),
@@ -98,15 +98,19 @@ def overview(db: Session = Depends(get_db)):
     def count(model, *where):
         return db.scalar(select(func.count()).select_from(model).where(*where)) or 0
 
-    not_yet = None  # metrics whose backing feature is not built yet -> null, never fake zero
     return {
         "metrics": {
             "jobs_discovered": count(Job, Job.status != "merged"),
             "relevant_jobs": count(Job, Job.status.in_(["active", "saved"]), Job.match_score >= _threshold(db),
                                    or_(Job.trust_level.is_(None), Job.trust_level != "high_risk")),
             "shortlisted": count(Job, Job.status == "saved"),
-            "awaiting_approval": not_yet, "applications_submitted": not_yet, "responses": not_yet,
-            "interviews": not_yet, "offers": not_yet, "rejections": not_yet,
+            "awaiting_approval": count(Application, Application.status.in_(["awaiting_approval", "needs_you"])),
+            "applications_submitted": count(Application, Application.submitted_at.isnot(None)),
+            "responses": count(Application, Application.status.in_(
+                ["response_received", "interview_scheduled", "interview_completed", "offer", "rejected"])),
+            "interviews": count(Application, Application.status.in_(["interview_scheduled", "interview_completed"])),
+            "offers": count(Application, Application.status == "offer"),
+            "rejections": count(Application, Application.status == "rejected"),
         },
         "profile": {
             "documents": count(Document),

@@ -21,7 +21,7 @@ from app.services.jd_analysis import detect_language
 from app.services.matching import score_job
 from app.services.profile import verified_profile
 from app.services.sources import BUILTIN_SOURCES, PLUGINS, get_plugin
-from app.services.sources.alerts import detect_marketplace, parse_alert
+from app.services.sources.alerts import detect_marketplace
 from app.services.sources.base import Listing
 
 router = APIRouter(prefix="/api", tags=["jobs"])
@@ -219,27 +219,16 @@ async def import_alert(file: UploadFile = File(...), db: Session = Depends(get_d
     raw = await file.read(5 * 1024 * 1024 + 1)
     if len(raw) > 5 * 1024 * 1024:
         raise HTTPException(413, "file too large (max 5 MB)")
-    res = parse_alert(raw)
-    if not res["listings"]:
-        raise HTTPException(422, "no LinkedIn / Indeed / StepStone / XING / Wellfound job links found in this file")
-    ix = DedupeIndex.build(db)
-    counts = {"new": 0, "updated": 0, "duplicate": 0}
-    jobs = []
-    for li in res["listings"]:
-        key = li.raw.get("marketplace") or res["marketplace"]
-        src = db.scalar(select(JobSource).where(JobSource.key == key))
-        if not src:
-            continue
-        li.raw["alert_subject"] = res["subject"][:200]
-        outcome, job = upsert_listing(db, src, li, ix)
-        counts[outcome] += 1
-        db.flush()
-        if outcome == "new":
-            _score_inline(db, job)
-        jobs.append({"id": job.id, "title": job.title, "company": job.company, "outcome": outcome})
-    audit("user", "job.import_alert", None, {"marketplace": res["marketplace"], **counts}, db=db)
-    return {"marketplace": res["marketplace"], "subject": res["subject"], **counts, "jobs": jobs,
-            "skipped_without_title": res["skipped_without_title"]}
+    from app.services.alert_import import NoListings, import_alert_bytes
+
+    try:
+        res = import_alert_bytes(db, raw, _score_inline)
+    except NoListings as e:
+        raise HTTPException(422, "no LinkedIn / Indeed / StepStone / XING / Wellfound (or your own marketplace) "
+                                 "job links found in this file") from e
+    audit("user", "job.import_alert", None, {"marketplace": res["marketplace"],
+                                              **{k: res[k] for k in ("new", "updated", "duplicate")}}, db=db)
+    return res
 
 
 # ================================================================ discovery control

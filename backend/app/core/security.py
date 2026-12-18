@@ -22,7 +22,9 @@ from app.config import get_settings
 
 COOKIE_NAME = "jobhunter_session"
 HEADER_NAME = "x-jobhunter-token"
-PUBLIC_PATHS = {"/api/health", "/api/session/exchange", "/docs", "/openapi.json", "/redoc"}
+# The Gmail OAuth callback arrives as a cross-site redirect from Google, which never carries the SameSite=Strict
+# cookie; it is protected by a one-time state (10 min) + PKCE instead.
+PUBLIC_PATHS = {"/api/health", "/api/session/exchange", "/docs", "/openapi.json", "/redoc", "/api/gmail/oauth/callback"}
 
 
 def _token_path():

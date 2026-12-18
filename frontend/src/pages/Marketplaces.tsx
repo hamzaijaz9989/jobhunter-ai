@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, FlaskConical, Plus, Trash2, XCircle } from
 import { api, type TaskRow } from '../api'
 import { fmtAgo, usePoll } from '../hooks'
 import { useToast } from '../App'
+import { MarketplaceAccounts } from '../components/accounts'
 
 type Field = { key: string; label: string; required: boolean; placeholder: string }
 type Plugin = { kind: string; label: string; access: string; description: string; compliance: string; config_fields: Field[]; secrets: string[]; can_search: boolean; can_verify: boolean; addable?: boolean }
@@ -102,6 +103,7 @@ export default function Marketplaces() {
   return (
     <div className="stack">
       <div className="page-head"><div><h1>Job Marketplace Management</h1><p>Every source is a separate module with its own rate limit and status. Only public APIs and feeds are contacted; blocked access is reported, never circumvented.</p></div></div>
+      <MarketplaceAccounts />
       {GROUPS.map(([title, sub, kinds]) => {
         const items = (srcs.data ?? []).filter(s => kinds.includes(s.plugin?.access ?? ''))
         return (

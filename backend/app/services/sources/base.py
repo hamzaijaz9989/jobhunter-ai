@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-USER_AGENT = "JobHunterAI/0.5 (personal, non-commercial job search; runs locally)"
+USER_AGENT = "JobHunterAI/0.6 (personal, non-commercial job search; runs locally)"
 
 # Tests install an httpx.MockTransport here; production uses the real network.
 transport_override: httpx.BaseTransport | None = None

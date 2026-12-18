@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.services.sources.alerts import MARKETPLACES, ImportOnlyPlugin
+from app.services.sources.alerts import MARKETPLACES, CustomImportPlugin, ImportOnlyPlugin
 from app.services.sources.apis import AdzunaPlugin, ArbeitnowPlugin, BundesagenturPlugin
 from app.services.sources.base import SourcePlugin
 from app.services.sources.boards import (AshbyPlugin, FeedPlugin, GreenhousePlugin, LeverPlugin, RecruiteePlugin,
@@ -16,7 +16,7 @@ from app.services.sources.boards import (AshbyPlugin, FeedPlugin, GreenhousePlug
 PLUGINS: dict[str, SourcePlugin] = {p.kind: p for p in [
     BundesagenturPlugin(), ArbeitnowPlugin(), AdzunaPlugin(),
     GreenhousePlugin(), LeverPlugin(), AshbyPlugin(), SmartRecruitersPlugin(), RecruiteePlugin(), FeedPlugin(),
-    *[ImportOnlyPlugin(m) for m in MARKETPLACES.values()],
+    *[ImportOnlyPlugin(m) for m in MARKETPLACES.values()], CustomImportPlugin(),
 ]}
 
 # (key, kind, name, enabled, config). Seeded once; the user can disable/enable them.

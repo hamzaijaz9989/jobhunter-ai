@@ -5,6 +5,7 @@ import { api } from '../api'
 import { fmtAgo, fmtTime, usePoll } from '../hooks'
 import { useToast } from '../App'
 import { FlagList, RiskReview, TrustBadge, type RiskFlag, type RiskGate } from './trust'
+import { ApplyBox } from './apply'
 
 export type Comp = { key: string; label: string; weight: number; score: number; points: number; detail: string }
 export type MatchReport = {
@@ -105,6 +106,7 @@ export function JobDetail({ id, onChanged }: { id: number; onChanged: () => void
           {j.status === 'dismissed' && <button className="btn btn-sm" onClick={() => act(() => api.patch(`/api/jobs/${id}`, { status: 'active' }), 'Restored')}>Restore</button>}
           {!j.needs_description && j.risk_gate.allowed && <Link className="btn btn-sm" to={`/resumes?job=${id}`}><FileText size={13} />Tailored resume</Link>}
         </div>
+        {j.status !== 'merged' && !j.needs_description && <ApplyBox jobId={id} allowed={j.risk_gate.allowed} />}
         {j.resumes.length > 0 && <div className="faint" style={{ fontSize: 12 }}>Resumes for this vacancy: {j.resumes.map(r => `v${r.version} (${r.template}, ${r.status})`).join(', ')}</div>}
       </div>
 

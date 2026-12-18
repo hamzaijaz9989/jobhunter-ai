@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import profile_api, resumes_api, settings_api, system, jobs_api, companies_api
+from app.api import applications_api, companies_api, jobs_api, profile_api, resumes_api, settings_api, system
 from app.config import PROJECT_ROOT, get_settings
 from app.core.engine import engine
 from app.core.logs import activity, configure_logging
@@ -29,6 +29,7 @@ async def lifespan(_app: FastAPI):
     get_api_token()
     jobs_api.seed_sources()
     companies_api.link_existing()
+    applications_api.startup()
     activity("Backend online (engine idle until START)", data={"host": s.host, "port": s.port})
     try:
         yield
@@ -36,11 +37,14 @@ async def lifespan(_app: FastAPI):
         # Laptop shutdown / Ctrl+C / launcher STOP: never leave work unrecorded
         if engine.state == "running":
             await engine.stop("backend shutdown")
+        from app.services.browser import browser
+
+        browser().shutdown()
         activity("Backend offline")
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="JobHunter AI", version="0.5.0", lifespan=lifespan,
+    app = FastAPI(title="JobHunter AI", version="0.6.0", lifespan=lifespan,
                   description="Local-first AI job hunting system. All endpoints are loopback-only.")
     app.add_middleware(SecurityMiddleware)
     app.include_router(system.router)
@@ -49,6 +53,7 @@ def create_app() -> FastAPI:
     app.include_router(resumes_api.router)
     app.include_router(jobs_api.router)
     app.include_router(companies_api.router)
+    app.include_router(applications_api.router)
 
     if FRONTEND_DIST.exists():
         app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")

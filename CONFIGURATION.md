@@ -65,3 +65,31 @@ change both in **Job Search Configuration → Schedule** (0 = off).
 
 Research runs automatically after discovery for relevant vacancies, or on demand per company.
 Costs: none (free public services, no model calls).
+
+## 5. Gmail (Phase 6/8)
+
+JobHunter uses **your own** Google OAuth client, so no third party is involved:
+
+1. <https://console.cloud.google.com/> → create a project (e.g. "JobHunter").
+2. *APIs & Services → Library* → enable **Gmail API**.
+3. *OAuth consent screen* → External → app name "JobHunter", your e-mail; scopes
+   `.../auth/gmail.readonly` and `.../auth/gmail.compose`; add **your own address as a test user**.
+4. *Credentials → Create credentials → OAuth client ID* → application type **Desktop app**.
+   Download the JSON.
+5. JobHunter → **Settings → Gmail** → paste the JSON → Save client → **Connect Gmail** →
+   approve on Google's page.
+
+In "Testing" mode Google expires the refresh token after 7 days: click Connect again then.
+Costs: none.
+
+## 6. Browser and marketplaces (Phase 6)
+
+| `.env` | Default | Meaning |
+|---|---|---|
+| `JOBHUNTER_BROWSER_CHANNEL` | `msedge` | installed browser Playwright drives (`msedge` or `chrome`); nothing is downloaded |
+| `JOBHUNTER_BROWSER_HEADLESS` | `false` | keep `false`: you see the window and take over when needed |
+| `JOBHUNTER_BROWSER_TIMEOUT_S` | `45` | per-step timeout |
+
+Sign in to marketplaces in **Job Marketplace Management → Marketplace accounts → Open sign-in**.
+Add other marketplaces there (domain, an example job link, optional job-id pattern with one
+`( )` group, alert e-mail senders).

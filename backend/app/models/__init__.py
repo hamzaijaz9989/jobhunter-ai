@@ -301,3 +301,125 @@ class Resume(Base):
     qa_passed: Mapped[bool | None] = mapped_column(Boolean)
     status: Mapped[str] = mapped_column(String(20), default="draft")  # draft|approved|archived
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+# ---------------------------------------------------------------- Phase 6: applications
+
+
+class CoverLetter(Base):
+    """A generated cover letter version. Every sentence cites verified profile items (QA-checked)."""
+
+    __tablename__ = "cover_letters"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), index=True)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    language: Mapped[str] = mapped_column(String(5), default="en")
+    filename_base: Mapped[str] = mapped_column(String(255), unique=True)
+    content: Mapped[dict[str, Any]] = mapped_column(JSON)  # {salutation, paragraphs:[{text, source_ids}], closing, name}
+    text: Mapped[str] = mapped_column(Text)  # plain text (form fields / email body)
+    docx_path: Mapped[str | None] = mapped_column(String(500))
+    pdf_path: Mapped[str | None] = mapped_column(String(500))
+    pdf_sha256: Mapped[str | None] = mapped_column(String(64))
+    generation_method: Mapped[str] = mapped_column(String(60))
+    qa_report: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Application(Base):
+    """One application to one vacancy. Never marked submitted without recorded evidence."""
+
+    __tablename__ = "applications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("jobs.id"), index=True)
+    company_id: Mapped[int | None] = mapped_column(ForeignKey("companies.id", ondelete="SET NULL"), index=True)
+    status: Mapped[str] = mapped_column(String(30), default="draft", index=True)
+    # draft|preparing|awaiting_approval|approved|submitting|needs_you|submitted|submission_unclear|failed|withdrawn
+    # later (CRM): response_received|interview_scheduled|interview_completed|offer|rejected|listing_expired
+    method: Mapped[str] = mapped_column(String(30))  # employer_form|email|marketplace_manual|manual
+    target_url: Mapped[str | None] = mapped_column(String(1000))  # form page / listing to apply on
+    recipient: Mapped[str | None] = mapped_column(String(320))  # email method
+    recipient_source: Mapped[str | None] = mapped_column(String(200))  # where the address was found
+    resume_id: Mapped[int | None] = mapped_column(ForeignKey("resumes.id"))
+    cover_letter_id: Mapped[int | None] = mapped_column(ForeignKey("cover_letters.id"))
+    fields: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)  # detected form fields + planned values
+    form_fingerprint: Mapped[str | None] = mapped_column(String(64))  # what was approved
+    email_subject: Mapped[str | None] = mapped_column(String(300))
+    email_body: Mapped[str | None] = mapped_column(Text)
+    gmail_draft_id: Mapped[str | None] = mapped_column(String(100))
+    gmail_message_id: Mapped[str | None] = mapped_column(String(100))
+    screenshot_path: Mapped[str | None] = mapped_column(String(500))  # filled form before submit
+    result_screenshot_path: Mapped[str | None] = mapped_column(String(500))  # page after submit
+    documents: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)  # exact files submitted [{kind,path,sha256}]
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime)
+    approval_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSON)  # exactly what was approved
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime)
+    submission_evidence: Mapped[dict[str, Any] | None] = mapped_column(JSON)  # confirmation text/url/email id
+    needs_you_reason: Mapped[str | None] = mapped_column(Text)
+    error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class ApplicationEvent(Base):
+    """Append-only history of an application (preparation, approvals, submission attempts, replies)."""
+
+    __tablename__ = "application_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    application_id: Mapped[int] = mapped_column(ForeignKey("applications.id", ondelete="CASCADE"), index=True)
+    ts: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    kind: Mapped[str] = mapped_column(String(40))
+    actor: Mapped[str] = mapped_column(String(40), default="system")  # user|agent|system
+    message: Mapped[str] = mapped_column(Text)
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+
+
+class SavedAnswer(Base):
+    """Your own answers to recurring application questions (notice period, work permit...). Never generated."""
+
+    __tablename__ = "saved_answers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    question: Mapped[str] = mapped_column(String(300))
+    keywords: Mapped[list[str]] = mapped_column(JSON, default=list)  # matched against field labels
+    answer: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class Marketplace(Base):
+    """A job marketplace: link recognition, alert senders, and your browser sign-in status."""
+
+    __tablename__ = "marketplaces"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(60), unique=True)
+    label: Mapped[str] = mapped_column(String(120))
+    domains: Mapped[list[str]] = mapped_column(JSON, default=list)
+    job_url_pattern: Mapped[str | None] = mapped_column(String(500))  # regex, group 1 = job id (custom only)
+    alert_senders: Mapped[list[str]] = mapped_column(JSON, default=list)
+    login_url: Mapped[str | None] = mapped_column(String(500))
+    session_cookie: Mapped[str | None] = mapped_column(String(80))  # cookie that indicates a signed-in browser
+    builtin: Mapped[bool] = mapped_column(Boolean, default=False)
+    batch: Mapped[int] = mapped_column(Integer, default=1)  # connection order
+    account_status: Mapped[str] = mapped_column(String(20), default="not_connected")  # not_connected|connected
+    account_checked_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class EmailMessage(Base):
+    """A Gmail message JobHunter read (recruiter/alert mail) or an e-mail it drafted for you."""
+
+    __tablename__ = "emails"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    gmail_id: Mapped[str | None] = mapped_column(String(100), unique=True)
+    thread_id: Mapped[str | None] = mapped_column(String(100), index=True)
+    direction: Mapped[str] = mapped_column(String(4))  # in|out
+    from_addr: Mapped[str | None] = mapped_column(String(320))
+    to_addr: Mapped[str | None] = mapped_column(String(1000))
+    subject: Mapped[str | None] = mapped_column(String(500))
+    snippet: Mapped[str | None] = mapped_column(Text)
+    body_text: Mapped[str | None] = mapped_column(Text)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+    classification: Mapped[str | None] = mapped_column(String(30), index=True)
+    # interview|rejection|documents_request|acknowledgement|job_alert|recruiter|other
+    application_id: Mapped[int | None] = mapped_column(ForeignKey("applications.id", ondelete="SET NULL"), index=True)
+    company_id: Mapped[int | None] = mapped_column(ForeignKey("companies.id", ondelete="SET NULL"))
+    handled: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

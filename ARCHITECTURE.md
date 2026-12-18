@@ -166,6 +166,27 @@ after discovery       -> company_investigation {pending}: companies of relevant 
   applications) are refused until you record a review (`POST /api/jobs/{id}/risk-ack`, audited).
 * Summaries are assembled from stored findings only; no model writes them.
 
+## Application engine (Phase 6)
+
+```
+Apply (vacancy) -> application {draft} -> application agent "prepare":
+   resume (Phase 3) + cover letter (verified facts, fact-checked) ->
+   employer_form: Edge opens the page, reads fields, plans values (profile / saved answers /
+                  documents; declarations + sensitive questions left to you), fills, screenshots
+                  -> awaiting_approval | needs_you
+   email:         recipient from the vacancy, subject/body, .eml + Gmail draft -> awaiting_approval
+   marketplace / manual: documents ready -> manual_ready ("I submitted it")
+approve (snapshot hash) -> application agent "submit" (max 1 attempt):
+   re-check hash + problems -> submitting -> fill + click submit -> confirmation? submitted
+                                                                   : needs_you | submission_unclear
+   email: Gmail drafts.send -> submitted (message id)
+gmail_intelligence (on demand): search job-related mail -> store -> classify -> link
+   (thread, company domain, recipient, company name) -> status effects; alerts -> vacancies
+```
+
+The browser runs on its own thread (Playwright sync API) with a persistent profile in
+`data/browser-profile`; one application at a time (`exclusive_group = "applications"`).
+
 ## Model routing
 
 | Tier | Default | Used for |
@@ -187,8 +208,8 @@ active/saved/dismissed/expired/merged), `job_listings` (one row per sighting on 
 with `duplicate_reason`, `still_listed`, raw payload snapshot), `job_sources`,
 `search_profiles`, `resumes`, `companies` (identity facts, evidence list with source URLs, flags,
 computed trust level, your manual checks and override). `jobs` also carry `company_id`,
-`risk_flags`, a vacancy-level `trust_level` and your high-risk acknowledgement. Later phases add `applications`,
-`application_snapshots` (immutable), `emails`, ...
+`risk_flags`, a vacancy-level `trust_level` and your high-risk acknowledgement. Phase 6 adds `applications` (approval
+snapshot + hash, evidence), `application_events`, `cover_letters`, `saved_answers`, `marketplaces`, `emails`.
 
 ## Extensibility
 

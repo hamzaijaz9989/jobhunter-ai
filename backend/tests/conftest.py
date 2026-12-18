@@ -14,6 +14,8 @@ os.environ["JOBHUNTER_MODEL_EXTRACTION"] = "gemini:none"
 # no scheduled network work during tests
 os.environ["JOBHUNTER_DISCOVERY_INTERVAL_HOURS"] = "0"
 os.environ["JOBHUNTER_FRESHNESS_INTERVAL_HOURS"] = "0"
+# browser automation tests run your installed Edge invisibly
+os.environ["JOBHUNTER_BROWSER_HEADLESS"] = "true"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

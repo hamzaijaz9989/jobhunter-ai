@@ -44,11 +44,34 @@ files, and the AI fabricating qualifications or acting without consent.
   Handelsregister and review sites are not accessed automatically.
 * Links found on company pages (e.g. LinkedIn) are stored, never opened by JobHunter.
 
-## Approval gates (enforced from Phase 6/8)
+## Approval gates (Phase 6)
 
-Submitting applications, sending email, accepting legal declarations, contacting a
-recipient, and any external action involving your identity require an explicit approval
-record. Approval-gated agents are marked `requires_approval` in the registry.
+* Submitting an application or sending an e-mail needs your explicit approval (checkbox +
+  button, `confirm: true`), recorded in the audit log with a hash of exactly what you saw.
+  The submit step re-checks that hash; any change afterwards withdraws the approval.
+* Declarations and consent boxes are never ticked by JobHunter; you confirm each one.
+* Salary, notice period, start date, work permit, diversity questions are filled only from
+  answers you saved yourself, never guessed.
+* A submission runs at most once (no retries). If JobHunter stops mid-way the application
+  becomes "result unclear", never "submitted". "Submitted" needs evidence: the employer's
+  confirmation page, the Gmail send result, a confirmation e-mail, or your own note.
+
+## Browser automation (Phase 6)
+
+* Runs in a separate Edge profile (`data/browser-profile`, never in Git). You sign in to
+  marketplaces there yourself; JobHunter never sees or stores those passwords.
+* Only employer application pages are filled. LinkedIn, Indeed, StepStone, XING, Wellfound
+  and your own added marketplaces are never automated (refused by the API); you apply there.
+* CAPTCHAs, sign-in walls, changed forms and extra steps are handed to you, never bypassed.
+
+## Gmail (Phase 6/8)
+
+* OAuth with your own Google client, PKCE and a one-time state; scopes `gmail.readonly` and
+  `gmail.compose` only (no delete, no settings). Token encrypted with DPAPI; Disconnect revokes it.
+* The OAuth callback is the only unauthenticated endpoint besides health; it accepts only
+  a state it issued in the last 10 minutes, once.
+* Recipients come from the vacancy text, the sender of an e-mail you received, or you (with
+  a note on where you got it). JobHunter never sends anything except an application you approved.
 
 ## Known limitations
 

@@ -76,7 +76,39 @@ def detect_marketplace(url: str) -> tuple[Marketplace, str, str] | None:
         if mt:
             ext, canon = canonical(m, mt)
             return m, ext, canon
+    return _detect_custom(url)
+
+
+def _detect_custom(url: str) -> tuple[Marketplace, str, str] | None:
+    """Marketplaces you added (Job Marketplace Management)."""
+    import hashlib
+
+    from app.services.marketplaces import custom_entries, host_of
+
+    host = host_of(url)
+    if not host:
+        return None
+    for c in custom_entries():
+        if not any(host == d or host.endswith("." + d) for d in c["domains"]):
+            continue
+        m = Marketplace(c["key"], c["label"], c["pattern"] or re.compile("$^"), "{m0}", tuple(c["senders"]))
+        clean = url.split("#")[0]
+        if c["pattern"]:
+            mt = c["pattern"].search(url)
+            if not mt:
+                return None
+            return m, mt.group(1), clean
+        return m, "url:" + hashlib.sha256(clean.encode()).hexdigest()[:24], clean
     return None
+
+
+class CustomImportPlugin(SourcePlugin):
+    kind = "import:custom"
+    label = "Your marketplace"
+    access = "import_only"
+    can_search = False
+    description = "A marketplace you added. Vacancies come from pasted listings and its alert e-mails."
+    compliance = "No scraping, no automated login. Only data you provide (pasted text, your own alert e-mails)."
 
 
 class _Anchors(HTMLParser):
