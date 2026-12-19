@@ -206,7 +206,7 @@ You scroll LinkedIn (or any site) yourself; JobHunter never touches it.
 
 | Item | Status | Evidence |
 |---|---|---|
-| Capture key (Ctrl+Alt+J; J/K/Q/S selectable), off until you switch it on in Job Discovery. One press = one screenshot of the window in front (never the whole desktop), read with the offline Windows OCR engine; the image is discarded, only the text is stored (`post_captures`, migration 0010) | ✅ | `test_capture_key_press_takes_one_capture` (real Windows key registration; the press is simulated without injecting keystrokes) |
+| Capture key (Ctrl+Alt+Z; Z/J/K/Q/S selectable), off until you switch it on in Job Discovery. One press = one screenshot of the window in front (never the whole desktop), read with the offline Windows OCR engine; the image is discarded, only the text is stored (`post_captures`, migration 0010) | ✅ | `test_capture_key_press_takes_one_capture` (real Windows key registration; the press is simulated without injecting keystrokes) |
 | Paste a screenshot instead (Win+Shift+S, then Ctrl+V on Job Discovery); PNG/JPEG only, 15 MB and 40 MP limits | ✅ | `test_pasted_screenshot_is_read_and_analysed`, `test_paste_rejects_non_images_and_blank_screens` |
 | LinkedIn buttons, counters, menus and "…see more" removed from the text (OCR misreads like "lw" for "1w" too) | ✅ | `test_clean_text_drops_linkedin_buttons_and_counters` |
 | A tall post captured in two presses (within 45 s, overlapping lines) is joined into one; the same post twice is recognised | ✅ | `test_tall_post_in_two_presses_is_joined`, `test_merge_joins_two_overlapping_captures_only` |

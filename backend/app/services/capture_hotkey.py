@@ -1,4 +1,4 @@
-"""The global capture key (default Ctrl+Alt+J).
+"""The global capture key (default Ctrl+Alt+Z).
 
 Off until you switch it on in Job Discovery; the choice is remembered (setting "capture_hotkey").
 It exists only while JobHunter's backend runs (between START and STOP of the Control Center) and
@@ -21,8 +21,8 @@ log = logging.getLogger("jobhunter.capture")
 MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_NOREPEAT = 0x1, 0x2, 0x4, 0x4000
 WM_HOTKEY, WM_QUIT = 0x0312, 0x0012
 HOTKEY_ID = 0x4A48  # "JH"
-KEYS = {"J": 0x4A, "K": 0x4B, "Q": 0x51, "S": 0x53}  # Ctrl+Alt+<key>
-DEFAULT = {"enabled": False, "key": "J"}
+KEYS = {"Z": 0x5A, "J": 0x4A, "K": 0x4B, "Q": 0x51, "S": 0x53}  # Ctrl+Alt+<key>
+DEFAULT = {"enabled": False, "key": "Z"}
 
 
 def _beep(ok: bool) -> None:
@@ -47,14 +47,14 @@ class HotkeyListener:
     def active(self) -> bool:
         return bool(self._thread and self._thread.is_alive() and self.error is None)
 
-    def start(self, key: str = "J") -> None:
+    def start(self, key: str = "Z") -> None:
         self.stop()
         if sys.platform != "win32":
             self.error = "The capture key works on Windows only."
             return
         self.key, self.error = key, None
         self._ready.clear()
-        self._thread = threading.Thread(target=self._loop, args=(KEYS.get(key, KEYS["J"]),),
+        self._thread = threading.Thread(target=self._loop, args=(KEYS.get(key, KEYS["Z"]),),
                                         name="capture-hotkey", daemon=True)
         self._thread.start()
         self._ready.wait(3)
@@ -132,7 +132,7 @@ def save_setting(value: dict[str, Any]) -> None:
 
 def apply(value: dict[str, Any]) -> None:
     if value.get("enabled"):
-        listener.start(value.get("key", "J"))
+        listener.start(value.get("key", "Z"))
     else:
         listener.stop()
         listener.error = None

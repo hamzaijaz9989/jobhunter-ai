@@ -92,7 +92,7 @@ function CapturePanel({ onDone }: { onDone: () => void }) {
   const [open, setOpen] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const s = st.data
-  const toggle = async (enabled: boolean, key = s?.setting.key ?? 'J') => {
+  const toggle = async (enabled: boolean, key = s?.setting.key ?? 'Z') => {
     try { await api.put('/api/captures/hotkey', { enabled, key }); st.reload() } catch (e) { toast.show((e as Error).message, true) }
   }
   const sendImage = async (blob: Blob) => {
@@ -120,7 +120,7 @@ function CapturePanel({ onDone }: { onDone: () => void }) {
       <div className="card-head"><h3><ScanText size={15} style={{ verticalAlign: -2 }} /> Capture hiring posts from your screen</h3>
         {list.length > 0 && <span className="pill brand">{list.length} to review</span>}</div>
       <div className="card-pad stack" style={{ gap: 10 }}>
-        <div className="muted" style={{ fontSize: 12.5 }}>Scroll LinkedIn (or any site) yourself. When a hiring post is on screen, click its &quot;…see more&quot; and press <b>{s?.hotkey.combo ?? 'Ctrl+Alt+J'}</b>. JobHunter takes one screenshot of the window in front, reads the text with Windows&apos; built-in OCR on this laptop and keeps only the text. Nothing is sent to LinkedIn or anywhere else, so your account sees a person scrolling. A tall post? Press again after scrolling: the two captures are joined.</div>
+        <div className="muted" style={{ fontSize: 12.5 }}>Scroll LinkedIn (or any site) yourself. When a hiring post is on screen, click its &quot;…see more&quot; and press <b>{s?.hotkey.combo ?? 'Ctrl+Alt+Z'}</b>. JobHunter takes one screenshot of the window in front, reads the text with Windows&apos; built-in OCR on this laptop and keeps only the text. Nothing is sent to LinkedIn or anywhere else, so your account sees a person scrolling. A tall post? Press again after scrolling: the two captures are joined.</div>
         {s && !s.ocr.available && <div className="banner warn">{s.ocr.error}</div>}
         {s?.hotkey.error && <div className="banner warn">{s.hotkey.error}</div>}
         {s?.hotkey.last && !s.hotkey.last.ok && <div className="banner warn">Last capture: {s.hotkey.last.error}</div>}
@@ -129,8 +129,8 @@ function CapturePanel({ onDone }: { onDone: () => void }) {
             <input type="checkbox" disabled={!s?.ocr.available} checked={!!s?.setting.enabled} onChange={e => toggle(e.target.checked)} />
             <Keyboard size={14} /> Capture key
           </label>
-          <select className="input" style={{ width: 130 }} value={s?.setting.key ?? 'J'} disabled={!s?.ocr.available} onChange={e => toggle(!!s?.setting.enabled, e.target.value)}>
-            {['J', 'K', 'Q', 'S'].map(k => <option key={k} value={k}>Ctrl+Alt+{k}</option>)}
+          <select className="input" style={{ width: 130 }} value={s?.setting.key ?? 'Z'} disabled={!s?.ocr.available} onChange={e => toggle(!!s?.setting.enabled, e.target.value)}>
+            {['Z', 'J', 'K', 'Q', 'S'].map(k => <option key={k} value={k}>Ctrl+Alt+{k}</option>)}
           </select>
           {s?.setting.enabled && <span className={`pill ${s.hotkey.active ? 'ok' : 'warn'}`}><span className="dot" />{s.hotkey.active ? `listening · ${s.hotkey.captures_this_session} this session` : 'not active'}</span>}
           <div style={{ flex: 1 }} />

@@ -2,7 +2,7 @@
 
 How it works, and why it keeps your LinkedIn account safe:
 - You scroll LinkedIn (or any site) yourself, in your own browser.
-- When a hiring post is on screen you press the capture key (Ctrl+Alt+J by default, set in the dashboard).
+- When a hiring post is on screen you press the capture key (Ctrl+Alt+Z by default, set in the dashboard).
 - JobHunter takes ONE screenshot of the window in front (not the whole desktop), reads the text with the
   OCR engine built into Windows (offline, on this laptop), and throws the image away. Only the text is kept.
 - Nothing is sent to LinkedIn or anywhere else: no extension, no script in the page, no extra requests.

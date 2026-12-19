@@ -499,7 +499,7 @@ def _add_post(body: PostAdd, db: Session) -> dict[str, Any]:
 # ================================================================ screen capture of posts (you press the key)
 class HotkeyIn(BaseModel):
     enabled: bool
-    key: Literal["J", "K", "Q", "S"] = "J"
+    key: Literal["Z", "J", "K", "Q", "S"] = "Z"
 
 
 class CaptureEdit(BaseModel):

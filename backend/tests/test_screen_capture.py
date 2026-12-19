@@ -113,11 +113,11 @@ def test_capture_key_press_takes_one_capture(client, monkeypatch):
     lines = ["Now hiring: Cloud Support Engineer at Brookvale Tech", "Remote, Pakistan",
              "Send your resume to people@brookvale.dev"]
     monkeypatch.setattr(screen_capture, "grab_foreground", lambda: (_img(lines), "Feed | LinkedIn"))
-    st = client.put("/api/captures/hotkey", json={"enabled": True, "key": "Q"}).json()
+    st = client.put("/api/captures/hotkey", json={"enabled": True, "key": "Z"}).json()
     try:
         if st["hotkey"]["error"]:
-            pytest.skip(st["hotkey"]["error"])  # another program already owns Ctrl+Alt+Q
-        assert st["hotkey"]["active"] and st["setting"] == {"enabled": True, "key": "Q"}
+            pytest.skip(st["hotkey"]["error"])  # another program already owns Ctrl+Alt+Z
+        assert st["hotkey"]["active"] and st["setting"] == {"enabled": True, "key": "Z"}
         before = capture_hotkey.listener.count
         ctypes.windll.user32.PostThreadMessageW(capture_hotkey.listener._tid, capture_hotkey.WM_HOTKEY,
                                                 capture_hotkey.HOTKEY_ID, 0)
@@ -131,7 +131,7 @@ def test_capture_key_press_takes_one_capture(client, monkeypatch):
         assert row["source"] == "hotkey" and row["window_title"] == "Feed | LinkedIn"
         assert row["analysis"]["emails"] == ["people@brookvale.dev"]
     finally:
-        off = client.put("/api/captures/hotkey", json={"enabled": False, "key": "Q"}).json()
+        off = client.put("/api/captures/hotkey", json={"enabled": False, "key": "Z"}).json()
     assert not off["hotkey"]["active"] and off["setting"]["enabled"] is False
 
 
