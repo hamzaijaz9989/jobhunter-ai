@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>JobHunter AI — Complete Project Guide</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 10.2pt; line-height: 1.45; color: #1e293b; margin: 0; }
+h1 { font-size: 26pt; margin: 0 0 6px; color: #0f172a; letter-spacing: -0.5px; }
+h2 { font-size: 16pt; color: #1e3a8a; margin: 0 0 10px; padding-bottom: 5px; border-bottom: 2px solid #1e3a8a; page-break-after: avoid; }
+h3 { font-size: 11.5pt; color: #0f172a; margin: 16px 0 6px; page-break-after: avoid; }
+p { margin: 0 0 8px; }
+ul, ol { margin: 0 0 8px; padding-left: 20px; } li { margin-bottom: 3px; }
+section { page-break-before: always; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 9.2pt; page-break-inside: auto; }
+tr { page-break-inside: avoid; }
+table { break-inside: avoid; } table.long { break-inside: auto; }
+.note, .warn, .ok, .flow, .layer { break-inside: avoid; }
+h2, h3 { break-after: avoid; } ul { break-inside: avoid; }
+th { background: #1e3a8a; color: #fff; text-align: left; padding: 5px 7px; font-weight: 600; }
+td { padding: 5px 7px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+tr:nth-child(even) td { background: #f8fafc; }
+code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8pt; background: #f1f5f9; padding: 0 3px; border-radius: 3px; }
+.note { background: #eff6ff; border-left: 4px solid #2563eb; padding: 8px 11px; margin: 8px 0 12px; border-radius: 0 4px 4px 0; }
+.warn { background: #fffbeb; border-left: 4px solid #d97706; padding: 8px 11px; margin: 8px 0 12px; border-radius: 0 4px 4px 0; }
+.ok { background: #f0fdf4; border-left: 4px solid #16a34a; padding: 8px 11px; margin: 8px 0 12px; border-radius: 0 4px 4px 0; }
+.cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+.cover .band { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; padding: 38px 34px; border-radius: 10px; }
+.cover .band h1 { color: #fff; font-size: 34pt; }
+.cover .band .sub { font-size: 14pt; opacity: .92; margin-top: 4px; }
+.cover .meta { color: #475569; font-size: 10pt; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0; }
+.stat { border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; text-align: center; }
+.stat b { display: block; font-size: 22pt; color: #1e3a8a; line-height: 1.1; }
+.stat span { font-size: 8.8pt; color: #475569; }
+.toc ol { columns: 2; column-gap: 28px; font-size: 10.5pt; } .toc li { margin-bottom: 5px; }
+.flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0 14px; }
+.flow .s { background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 6px; padding: 6px 9px; font-size: 8.8pt; font-weight: 600; color: #1e3a8a; }
+.flow .a { color: #64748b; font-weight: 700; }
+.flow .s.g { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+.arch { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 10px 0 14px; }
+.layer { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; }
+.layer .t { font-weight: 700; color: #1e3a8a; font-size: 9.5pt; margin-bottom: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 12px; padding: 2px 8px; font-size: 8.6pt; }
+.chip.ext { background: #fff7ed; border-color: #fed7aa; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.small { font-size: 8.8pt; color: #475569; }
+.phase { border: 1px solid #e2e8f0; border-radius: 8px; padding: 9px 11px; margin-bottom: 10px; page-break-inside: avoid; }
+.phase h3 { margin-top: 0; }
+.tag { display: inline-block; font-size: 8pt; font-weight: 700; padding: 1px 7px; border-radius: 10px; background: #dcfce7; color: #166534; margin-left: 6px; vertical-align: 2px; }
+</style></head><body>
+
+<!-- ============================================================ COVER -->
+<div class="cover">
+  <div class="band">
+    <div style="font-size:11pt;letter-spacing:2px;opacity:.85">COMPLETE PROJECT GUIDE · VERSION 1.0</div>
+    <h1>JobHunter AI</h1>
+    <div class="sub">A local-first, multi-agent job-hunting system that finds real vacancies, writes truthful tailored applications, and sends nothing without your approval.</div>
+  </div>
+  <div>
+    <div class="stats">
+      <div class="stat"><b>10</b><span>build phases, all complete</span></div>
+      <div class="stat"><b>19</b><span>specialised agents</span></div>
+      <div class="stat"><b>125</b><span>local API endpoints</span></div>
+      <div class="stat"><b>129</b><span>automated tests, all passing</span></div>
+      <div class="stat"><b>15</b><span>dashboard pages</span></div>
+      <div class="stat"><b>24</b><span>database tables</span></div>
+      <div class="stat"><b>21</b><span>job sources, boards and marketplaces</span></div>
+      <div class="stat"><b>0</b><span>monthly cost on the free tier</span></div>
+    </div>
+    <div class="note"><b>Mission:</b> maximise genuine interviews, not application volume. Nothing about you is invented, and nothing is sent, submitted or published without your explicit approval.</div>
+  </div>
+  <div class="meta">Runs on your Windows 11 laptop at <span class="mono">http://127.0.0.1:8765</span> · Backend Python/FastAPI · Dashboard React · Database SQLite · Document date: 18 December 2026</div>
+</div>
+
+<!-- ============================================================ TOC -->
+<section class="toc">
+<h2>Contents</h2>
+<ol>
+<li>What JobHunter AI is</li>
+<li>Guiding principles</li>
+<li>Technology stack</li>
+<li>System architecture</li>
+<li>The engine: START, STOP and durable tasks</li>
+<li>AI model routing</li>
+<li>The complete workflow, end to end</li>
+<li>Features by phase (1–10)</li>
+<li>The 19 agents</li>
+<li>Dashboard pages</li>
+<li>Job sources and marketplaces</li>
+<li>Applications: channels, statuses and approval gates</li>
+<li>Gmail integration</li>
+<li>Company research and fraud protection</li>
+<li>Resumes and cover letters</li>
+<li>Interview preparation, career advice and analytics</li>
+<li>Data model</li>
+<li>Security and privacy</li>
+<li>Protecting your LinkedIn and Indeed accounts</li>
+<li>Quality: testing and verification</li>
+<li>Performance</li>
+<li>Configuration and setup</li>
+<li>Backup and restore</li>
+<li>Costs</li>
+<li>Limitations and what stays manual</li>
+<li>Daily use guide</li>
+<li>Project folder layout</li>
+<li>Glossary</li>
+</ol>
+</section>
+
+<!-- ============================================================ 1 -->
+<section>
+<h2>1. What JobHunter AI is</h2>
+<p>JobHunter AI is a personal job-hunting assistant that runs entirely on your own computer. It is a team of specialised software agents coordinated by a central engine. Together they cover the whole job search:</p>
+<ul>
+<li><b>Know you:</b> it reads your resumes and certificates and builds a <b>Master Professional Profile</b>, in which every fact is tied to a quote from your own documents and verified by you.</li>
+<li><b>Find work:</b> it collects vacancies from permitted job APIs and boards, from job-alert e-mails, and from recruiter posts you paste in. It removes duplicates across marketplaces and scores each vacancy 0–100 against your profile, with every point explained.</li>
+<li><b>Check employers:</b> before you apply, it researches the company (official website, legal notice, the GLEIF register, Wikidata, domain age) and flags fraud signs.</li>
+<li><b>Write applications:</b> it builds an ATS-friendly resume and cover letter for each vacancy, using only verified facts, and fact-checks every sentence.</li>
+<li><b>Apply with you:</b> it fills employer forms as a preview, drafts e-mails in your Gmail, or prepares everything for you to submit yourself on a marketplace. It submits only after your approval and records the real result.</li>
+<li><b>Track:</b> every application is frozen as a permanent record with all its documents (the Application CRM).</li>
+<li><b>Follow up:</b> it reads recruiter replies in Gmail, updates application statuses, and drafts replies that you approve before sending.</li>
+<li><b>Prepare and improve:</b> interview preparation and a mock-interview coach, career-gap recommendations, and response-rate analytics with experiments.</li>
+</ul>
+<h3>Who it is for</h3>
+<p>One person, you, on a personal Windows 11 laptop. It is not a cloud service and has no other users. The dashboard is reachable only from your own computer.</p>
+<h3>What it deliberately does not do</h3>
+<ul>
+<li>It does not mass-apply. Quality and truthfulness come first.</li>
+<li>It does not scrape or automate LinkedIn, Indeed, StepStone, XING, Wellfound, Rozee, Mustakbil or Bayt.</li>
+<li>It does not bypass CAPTCHAs or sign-in walls, or accept legal declarations for you.</li>
+<li>It does not invent employment history, degrees, certifications, skills, achievements, years of experience or e-mail recipients.</li>
+<li>It does not start with Windows. It works only between START and STOP.</li>
+</ul>
+
+<h2 style="margin-top:22px">2. Guiding principles</h2>
+<table>
+<tr><th style="width:24%">Principle</th><th>How it is enforced</th></tr>
+<tr><td><b>Truth only</b></td><td>Generators can read only <i>verified</i> profile facts (<span class="mono">verified_profile()</span>). Every generated sentence is fact-checked against them. Numbers, skills, employer names and titles that are not in your profile are removed automatically.</td></tr>
+<tr><td><b>Explicit approval</b></td><td>Submitting an application, sending an e-mail, sending a reply and accepting declarations each need your click. Approval is tied to the exact content: any edit withdraws it.</td></tr>
+<tr><td><b>Local-first</b></td><td>Database, documents and logs stay in the <span class="mono">data/</span> folder on your laptop. The server listens only on 127.0.0.1 and refuses to start on any other address unless you explicitly allow it.</td></tr>
+<tr><td><b>Legitimate access only</b></td><td>Only public APIs, public job boards and feeds (respecting robots.txt and rate limits), your own e-mails, and text you paste. Marketplaces are blocked in code.</td></tr>
+<tr><td><b>Never fake</b></td><td>If a site or API is unavailable, the limitation is shown. Nothing is marked "submitted" just because a form was filled; the real result is recorded.</td></tr>
+<tr><td><b>Explainable</b></td><td>Match scores, trust levels, e-mail classifications and analytics all show their reasons. Rules come first, AI second.</td></tr>
+<tr><td><b>Crash-safe</b></td><td>Every unit of work is a durable task with checkpoints and an idempotency key, so a power cut never causes a duplicate send.</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ 3 -->
+<section>
+<h2>3. Technology stack</h2>
+<table class="long">
+<tr><th style="width:20%">Layer</th><th style="width:30%">Technology</th><th>Used for</th></tr>
+<tr><td>Backend language</td><td>Python 3.12+</td><td>All agents, services and the API.</td></tr>
+<tr><td>Web API</td><td>FastAPI + Uvicorn</td><td>125 local REST endpoints; interactive API docs at <span class="mono">/docs</span>.</td></tr>
+<tr><td>Data validation</td><td>Pydantic 2, pydantic-settings</td><td>Every agent's input and output is a typed model; configuration comes from <span class="mono">.env</span>.</td></tr>
+<tr><td>Database</td><td>SQLite (WAL mode) + SQLAlchemy 2.0</td><td>A single file, <span class="mono">data/jobhunter.db</span>, with 24 tables.</td></tr>
+<tr><td>Migrations</td><td>Alembic</td><td>9 versioned schema migrations, applied automatically at START.</td></tr>
+<tr><td>Dashboard</td><td>React 19, React Router 7, TypeScript 7</td><td>15-page single-page app, served by the backend itself.</td></tr>
+<tr><td>Build tools</td><td>Vite 8, oxlint</td><td>Fast production build and linting.</td></tr>
+<tr><td>Icons</td><td>lucide-react</td><td>Interface icons.</td></tr>
+<tr><td>Browser automation</td><td>Playwright driving your installed Chrome</td><td>Filling employer application forms (preview, then submit after approval) in a separate, visible JobHunter window.</td></tr>
+<tr><td>HTTP client</td><td>httpx</td><td>Job APIs, boards, company research, Gmail API. All requests pass through rate limits, robots.txt checks and the account guard.</td></tr>
+<tr><td>AI (cloud)</td><td>Google Gemini (google-genai), Anthropic Claude (anthropic SDK)</td><td>Document analysis, writing, checking, interview preparation. Optional: works without keys.</td></tr>
+<tr><td>AI (local)</td><td>Ollama, model qwen2.5:3b</td><td>Free local fallback and classification.</td></tr>
+<tr><td>Documents</td><td>python-docx, ReportLab, pypdf</td><td>Editable DOCX and PDF resumes and cover letters, plus reading uploaded PDFs.</td></tr>
+<tr><td>Fuzzy matching</td><td>RapidFuzz</td><td>Duplicate detection and title and company matching.</td></tr>
+<tr><td>Safe XML</td><td>defusedxml</td><td>Parsing RSS/Atom feeds without XML attacks.</td></tr>
+<tr><td>Secrets</td><td>Windows DPAPI (pywin32)</td><td>Encrypts API keys and the Gmail token, bound to your Windows account.</td></tr>
+<tr><td>Launcher</td><td>Python Tkinter (<span class="mono">.pyw</span>)</td><td>Desktop "Control Center" with START, STOP and backup.</td></tr>
+<tr><td>Testing</td><td>pytest, real headless Chrome, httpx MockTransport</td><td>129 tests; the internet is never touched in tests.</td></tr>
+<tr><td>Security tooling</td><td>pip-audit, npm audit, bandit</td><td>Dependency and static security checks.</td></tr>
+<tr><td>Version control</td><td>Git, GitHub (private by your choice)</td><td>Code only. Data, CVs and secrets are git-ignored.</td></tr>
+</table>
+<div class="note"><b>External services, all optional:</b> Gmail API (your own Google OAuth client); Gemini or Claude API keys; public job sources (Remotive, Himalayas, Bundesagentur für Arbeit, Arbeitnow, Adzuna, Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, RSS feeds); GLEIF, Wikidata and RDAP for company research.</div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section>
+<h2>4. System architecture</h2>
+<div class="arch">
+  <div class="layer"><div class="t">You</div><div class="chips"><span class="chip">Control Center (START / STOP / Backup)</span><span class="chip">Dashboard in your browser, 127.0.0.1:8765</span><span class="chip">Your normal Chrome (sign-ins, apply yourself)</span></div></div>
+  <div class="layer"><div class="t">API layer: FastAPI (session cookie or token auth, host allow-list, CSP, rate limits)</div><div class="chips"><span class="chip">system</span><span class="chip">profile</span><span class="chip">resumes</span><span class="chip">jobs and discovery</span><span class="chip">companies</span><span class="chip">applications, marketplaces, Gmail</span><span class="chip">intelligence (interviews, career, analytics, replies)</span><span class="chip">settings</span></div></div>
+  <div class="layer"><div class="t">Orchestrator: durable task engine (queue, workers, checkpoints, idempotency, exclusive groups, scheduler)</div><div class="chips"><span class="chip">19 agents registered in the agent registry</span><span class="chip">Discovery every 6 h</span><span class="chip">Freshness every 24 h</span><span class="chip">Gmail sync</span></div></div>
+  <div class="layer"><div class="t">Services: the domain logic</div><div class="chips"><span class="chip">profile</span><span class="chip">jd_analysis</span><span class="chip">matching</span><span class="chip">discovery and dedupe</span><span class="chip">company_research</span><span class="chip">vacancy_risk</span><span class="chip">resume_builder / resume_qa / ats / render</span><span class="chip">cover_letter</span><span class="chip">applications / form_fill / browser</span><span class="chip">crm</span><span class="chip">gmail / inbox / replies</span><span class="chip">interview_prep / career / analytics</span><span class="chip">recruiter_posts</span><span class="chip">backup</span><span class="chip">account_guard</span></div></div>
+  <div class="layer"><div class="t">Infrastructure</div><div class="chips"><span class="chip">SQLite + Alembic</span><span class="chip">data/ folder (uploads, documents, applications archive, backups, logs)</span><span class="chip">DPAPI secrets</span><span class="chip">LLM router</span><span class="chip">Audit log</span></div></div>
+  <div class="layer"><div class="t">Outside world: only through guarded, permitted channels</div><div class="chips"><span class="chip ext">Job APIs and boards</span><span class="chip ext">Employer websites and forms</span><span class="chip ext">GLEIF / Wikidata / RDAP</span><span class="chip ext">Gmail API</span><span class="chip ext">Gemini / Claude</span><span class="chip ext">Ollama (local)</span></div></div>
+</div>
+<h3>How the pieces talk</h3>
+<ul>
+<li>The <b>dashboard</b> calls the local API. It cannot reach anything else, because the Content-Security-Policy allows only the app's own address.</li>
+<li>API endpoints do quick work directly (reading lists, saving edits). Long or risky work is <b>queued as a task</b> for an agent.</li>
+<li><b>Agents</b> run on worker threads inside the engine. Each has a typed input, a typed output, a validation step and error handling. Some require your approval.</li>
+<li>The <b>browser service</b> runs Playwright on a single dedicated thread and drives a visible Chrome window that uses a separate JobHunter profile.</li>
+<li>The <b>LLM router</b> chooses the AI model for each job tier and falls back to another model on failure.</li>
+<li>Everything important is written to the <b>audit log</b> (who did what, and when) and to the <b>activity feed</b>.</li>
+</ul>
+<h3>The data folder</h3>
+<table>
+<tr><th style="width:30%">Path</th><th>Contents</th></tr>
+<tr><td><span class="mono">data/jobhunter.db</span></td><td>The SQLite database: profile, jobs, companies, applications, e-mails, tasks, logs.</td></tr>
+<tr><td><span class="mono">data/uploads/</span></td><td>Your uploaded resumes and certificates (content-addressed, validated).</td></tr>
+<tr><td><span class="mono">data/documents/</span></td><td>Generated resumes and cover letters (DOCX and PDF).</td></tr>
+<tr><td><span class="mono">data/applications/app-N/</span></td><td>Frozen, read-only archive of each submitted application: the exact files, screenshots, the .eml.</td></tr>
+<tr><td><span class="mono">data/backups/</span></td><td>Verified ZIP backups.</td></tr>
+<tr><td><span class="mono">data/secrets.bin</span></td><td>API keys and Gmail token, DPAPI-encrypted.</td></tr>
+<tr><td><span class="mono">data/api_token.txt</span></td><td>Local session token used by the launcher.</td></tr>
+<tr><td><span class="mono">data/browser-profile/</span></td><td>Profile of JobHunter's automated Chrome window (kept separate from your own Chrome).</td></tr>
+<tr><td><span class="mono">data/logs/</span></td><td>Rotating JSON log and server log, with secrets redacted.</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ 5 -->
+<section>
+<h2>5. The engine: START, STOP and durable tasks</h2>
+<p>JobHunter never works in the background on its own. The <b>Control Center</b> (a desktop launcher) starts the backend. The <b>engine</b>, which runs the agents, works only after you press <b>START</b> and stops on <b>STOP</b>. Nothing is registered in Windows startup.</p>
+<h3>Task lifecycle</h3>
+<div class="flow"><span class="s">queued</span><span class="a">→</span><span class="s">running</span><span class="a">→</span><span class="s">completed</span><span class="a">|</span><span class="s">failed (retry up to max attempts)</span><span class="a">|</span><span class="s">interrupted → resumed from checkpoint</span><span class="a">|</span><span class="s">cancelled</span></div>
+<table>
+<tr><th style="width:26%">Mechanism</th><th>What it guarantees</th></tr>
+<tr><td>Durable queue (in SQLite)</td><td>Queued work survives restarts, crashes and power cuts.</td></tr>
+<tr><td>Idempotency keys</td><td>The same work is never queued twice: no duplicate applications, e-mails or replies.</td></tr>
+<tr><td>Checkpoints</td><td>Long tasks (discovery across many sources) save progress and continue where they stopped.</td></tr>
+<tr><td>Graceful STOP</td><td>Running tasks get up to 30 s to reach a safe point; the rest is marked interrupted and resumes on the next START.</td></tr>
+<tr><td>Crash recovery</td><td>At START, tasks left "running" by a crash are recovered. Risky steps, such as an e-mail that may already have been sent, are never retried blindly: you are asked to check.</td></tr>
+<tr><td>Exclusive groups</td><td>Agents that edit the same data (all job agents; company research) never run at the same time.</td></tr>
+<tr><td>Priorities and concurrency</td><td>Two worker threads by default. Your actions (approve, prepare) run before background jobs.</td></tr>
+<tr><td>Scheduler</td><td>While running: discovery every 6 h, freshness check every 24 h, Gmail sync, company research after new vacancies.</td></tr>
+<tr><td>Activity and notifications</td><td>Every step appears on the Agent Activity &amp; Logs page; important events become notifications (the bell icon).</td></tr>
+</table>
+
+<h2 style="margin-top:22px">6. AI model routing</h2>
+<p>AI is used where it adds value: reading documents, writing text, preparing interviews. It is always checked by deterministic rules. Each job belongs to one of three <b>tiers</b>, and each tier has a primary model plus fallbacks, editable in Settings.</p>
+<table>
+<tr><th style="width:18%">Tier</th><th style="width:34%">Used for</th><th>Your current setup</th></tr>
+<tr><td>Reasoning</td><td>Resumes, cover letters, interview answers, career advice</td><td>Gemini (primary) → Gemini Flash → Ollama qwen2.5:3b</td></tr>
+<tr><td>Extraction</td><td>Reading resumes, job descriptions, drafting replies</td><td>Gemini (primary) → fallbacks</td></tr>
+<tr><td>Classification</td><td>Short labelling tasks</td><td>Ollama qwen2.5:3b (local, free)</td></tr>
+</table>
+<ul>
+<li><b>Fallback chain:</b> if a model fails (quota, outage, empty reply, or invalid JSON when JSON is expected), the next model is tried.</li>
+<li><b>Cooldown:</b> a model that is retired (404), out of quota (429) or overloaded (503) is skipped for a while, so later calls don't wait for the same failure. Changing a key or the routing resets this.</li>
+<li><b>Local-only switch:</b> privacy-sensitive or long-form steps can refuse the small local model when its quality is not good enough.</li>
+<li><b>No AI? Still works.</b> Without any key, deterministic heuristics and templates take over, and this is clearly shown.</li>
+<li><b>Grounding:</b> AI output is never trusted directly. Facts need a verbatim source quote, sentences need a cited profile fact, and the QA step removes anything unsupported.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 7 -->
+<section>
+<h2>7. The complete workflow, end to end</h2>
+<div class="flow">
+<span class="s">Upload documents</span><span class="a">→</span><span class="s">Verify profile</span><span class="a">→</span><span class="s">Search profile</span><span class="a">→</span><span class="s">Discovery + alerts + recruiter posts</span><span class="a">→</span><span class="s">De-duplicate + score</span><span class="a">→</span><span class="s">Company research</span><span class="a">→</span><span class="s">Apply: documents + form/e-mail</span><span class="a">→</span><span class="s g">YOUR APPROVAL</span><span class="a">→</span><span class="s">Submit + record result</span><span class="a">→</span><span class="s">Frozen record</span><span class="a">→</span><span class="s">Gmail replies → status</span><span class="a">→</span><span class="s">Interview prep</span><span class="a">→</span><span class="s">Reply draft</span><span class="a">→</span><span class="s g">YOUR APPROVAL</span><span class="a">→</span><span class="s">Analytics + career advice</span>
+</div>
+<ol>
+<li><b>Build your profile.</b> Upload every resume version, certificates and project write-ups. The Profile Intelligence Agent extracts facts (experience, education, skills, languages, certifications, projects, personal details). Each fact carries the exact quote it came from, and a fact without a quote is dropped. Duplicates are merged, conflicts between resume versions are flagged, and missing information is listed.</li>
+<li><b>Verify.</b> You verify, edit or reject each fact and resolve conflicts. Only verified facts are ever used.</li>
+<li><b>Define the search.</b> On Job Search Configuration, set target titles, locations, remote preference, exclusions, languages and a minimum score. On Job Marketplace Management, enable sources, add company career boards and add your own marketplaces.</li>
+<li><b>Discover.</b> After START, the Job Discovery Agent queries the enabled sources through their official APIs and feeds. LinkedIn, Indeed and the other marketplaces arrive only through the job-alert e-mails they send you, or as recruiter posts you paste in.</li>
+<li><b>Clean and score.</b> Duplicates across marketplaces are merged (URL, IDs, normalised company/title/location, description similarity), and every merge records its reason. Each vacancy gets a 0–100 match score: skills 40, title 25, experience 15, location 10, language 10. The breakdown is shown.</li>
+<li><b>Check the employer.</b> Company research runs automatically and gives each vacancy a trust level. High-risk vacancies are blocked until you review the warning.</li>
+<li><b>Apply.</b> Click <i>Apply</i> on a vacancy. JobHunter suggests the channel (employer form, e-mail, or apply-yourself on a marketplace), generates the tailored resume and cover letter, and fills the employer form as a preview (screenshot, nothing sent) or drafts the e-mail in Gmail. Questions it cannot answer truthfully, and legal declarations, are left for you.</li>
+<li><b>Approve.</b> You review every answer and document, confirm declarations and click <i>Approve and submit</i>. If anything changed since preparation, the approval is refused.</li>
+<li><b>Submit and record.</b> The form is submitted or the e-mail sent, exactly once. The real outcome is recorded: submitted, unclear (with evidence), or handed over to you if a CAPTCHA or extra step appears.</li>
+<li><b>Freeze.</b> The application, the vacancy text, the exact documents and screenshots are archived read-only and can be exported as a ZIP.</li>
+<li><b>Follow up.</b> Gmail sync reads replies, links them to the right application (by thread, sender domain or company) and moves the status forward: response, interview, rejection. It never moves a status backwards.</li>
+<li><b>Prepare.</b> When a response arrives, interview preparation starts automatically: likely questions with answers from your facts, questions to ask, and a mock interview with feedback.</li>
+<li><b>Reply.</b> Draft a reply to the recruiter. Facts are checked, open questions become [placeholders] for you, and it is sent in the same thread after your approval.</li>
+<li><b>Learn.</b> Analytics show which resume version, channel, marketplace and experiments get responses. Career Recommendations show which skills and certifications the vacancies ask for that your profile does not show yet.</li>
+</ol>
+</section>
+
+<!-- ============================================================ 8 -->
+<section>
+<h2>8. Features by phase</h2>
+<div class="phase"><h3>Phase 1 — Foundation <span class="tag">COMPLETE</span></h3>
+<ul><li>FastAPI backend bound to 127.0.0.1, SQLite with migrations, durable task engine, agent framework and registry.</li>
+<li>Control Center launcher: START, STOP, open dashboard, back up; graceful stop when closed; no autostart.</li>
+<li>Security base: session auth, host allow-list, DPAPI secrets, log redaction, audit log, rate limits, upload validation.</li>
+<li>System Health agent (database, Ollama, n8n, model keys, Gmail) and the Activity &amp; Logs page.</li></ul></div>
+<div class="phase"><h3>Phase 2 — Professional Intelligence <span class="tag">COMPLETE</span></h3>
+<ul><li>Upload PDF, DOCX, TXT or MD (magic-byte check, macro and zip-bomb checks, size limit).</li>
+<li>Fact extraction with a verbatim source quote for each fact. Grounding check, duplicate consolidation, conflict detection between resume versions, missing-information list.</li>
+<li>Master Professional Profile page: verify, edit, reject, resolve conflicts. Heuristic mode without AI.</li></ul></div>
+<div class="phase"><h3>Phase 3 — Resume Creator <span class="tag">COMPLETE</span></h3>
+<ul><li>Job-description analysis: skills, seniority, language, keywords.</li>
+<li>Tailored resume from verified facts only, in three templates (Modern, Classic, Compact), in English or German, as editable DOCX plus PDF.</li>
+<li>QA &amp; Risk agent: reverts invented numbers, skills, names and titles. ATS report: keyword coverage and genuine gaps. Immutable versions in a Resume Library.</li></ul></div>
+<div class="phase"><h3>Phase 4 — Job Discovery <span class="tag">COMPLETE</span></h3>
+<ul><li>Source plugins: Remotive, Himalayas, Bundesagentur für Arbeit, Arbeitnow, Adzuna, Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee, RSS/Atom feeds.</li>
+<li>Search profiles, explained match scores, cross-marketplace de-duplication, freshness tracking and expiry, job-alert e-mail import, manual paste, recruiter-post import.</li>
+<li>robots.txt respected, per-host rate limits, no retry on 403/CAPTCHA, 429 back-off.</li></ul></div>
+<div class="phase"><h3>Phase 5 — Company Intelligence <span class="tag">COMPLETE</span></h3>
+<ul><li>Official website and legal notice (Impressum) analysis, GLEIF legal-entity register, Wikidata, RDAP domain age, apply-domain consistency.</li>
+<li>Fraud signs in German and English (fees, messenger-only contact, free-mail recruiters, mismatched domains), with negations understood ("we cover your fees").</li>
+<li>Five trust levels, a high-risk gate, your own manual checks recorded with evidence.</li></ul></div>
+<div class="phase"><h3>Phase 6 — Application Engine <span class="tag">COMPLETE</span></h3>
+<ul><li>Cover Letter agent (cited, fact-checked). Application agent with four channels: employer form, e-mail, marketplace (you apply), manual.</li>
+<li>Real Chrome form filling: labels read, saved standard answers used, files attached. No guessed salary and no consent ticked for you. CAPTCHA hand-over. Submit only after approval, with a stale-approval check.</li>
+<li>Marketplace management: built-ins plus your own marketplaces, sign-in in your own browser.</li></ul></div>
+<div class="phase"><h3>Phase 7 — Application CRM <span class="tag">COMPLETE</span></h3>
+<ul><li>A frozen record per application (vacancy text, answers, exact files with SHA-256, screenshots, e-mail) in a read-only archive, plus ZIP export.</li>
+<li>Status history, interview date with time zone, duplicate-application warnings across marketplaces, search and filters, notes and open items.</li></ul></div>
+<div class="phase"><h3>Phase 8 — Gmail <span class="tag">COMPLETE</span></h3>
+<ul><li>OAuth with PKCE and your own Google client; least-privilege scopes (read and compose only). Encrypted token; revoked on disconnect.</li>
+<li>Inbox sync, classification (interview, rejection, documents request, confirmation, job alert, recruiter, other), linking to applications, automatic status updates, job-alert vacancy import.</li>
+<li>Application e-mails as Gmail drafts, sent after approval. Recruiter reply drafts with placeholders, sent in the same thread after approval.</li></ul></div>
+<div class="phase"><h3>Phase 9 — Advanced Intelligence <span class="tag">COMPLETE</span></h3>
+<ul><li>Interview Preparation (automatic after a response), Mock Interview Coach, Career Development recommendations, Application Analytics with experiment labels and minimum-sample rules.</li></ul></div>
+<div class="phase"><h3>Phase 10 — Final Integration <span class="tag">COMPLETE</span></h3>
+<ul><li>An end-to-end test across every phase, performance work (6,000-vacancy test set), a security review (pip-audit, npm audit, bandit, CSP, defusedxml, bind guard), backups, the recruiter post agent, and full documentation.</li>
+<li>1.0.1: a central account guard for LinkedIn and Indeed, more accurate e-mail sorting, AI-model cooldown, faster settings.</li></ul></div>
+</section>
+
+<!-- ============================================================ 9 -->
+<section>
+<h2>9. The 19 agents</h2>
+<p>Every agent has a clear responsibility, a typed input and output, validation and error handling. They are not renamed copies of one generic AI call.</p>
+<table class="long">
+<tr><th style="width:24%">Agent</th><th style="width:6%">Phase</th><th>Responsibility</th></tr>
+<tr><td>System Health</td><td>1</td><td>Checks the database, Ollama, n8n, model keys and Gmail, and records health.</td></tr>
+<tr><td>Profile Intelligence</td><td>2</td><td>Extracts grounded facts from your documents, merges duplicates, flags conflicts and missing information.</td></tr>
+<tr><td>Resume Architect</td><td>3</td><td>Builds tailored ATS-readable DOCX/PDF resumes from verified facts, with QA and ATS checks.</td></tr>
+<tr><td>Quality Assurance &amp; Risk</td><td>3</td><td>Fact-checks generated documents; flags resumes whose facts were later rejected or changed.</td></tr>
+<tr><td>Job Discovery</td><td>4</td><td>Queries enabled sources with your search profiles; stores full vacancy snapshots.</td></tr>
+<tr><td>Job Matching</td><td>4</td><td>Scores vacancies 0–100 with a transparent breakdown.</td></tr>
+<tr><td>Duplicate Detection</td><td>4</td><td>Merges the same vacancy found on several marketplaces, recording why.</td></tr>
+<tr><td>Job Freshness</td><td>4</td><td>Tracks publication and last-seen dates, re-verifies where allowed, expires stale vacancies.</td></tr>
+<tr><td>LinkedIn Recruiter Opportunity</td><td>4</td><td>Turns a hiring post you paste into a vacancy. The recipient comes only from the post text.</td></tr>
+<tr><td>Company Investigation</td><td>5</td><td>Checks the website, legal notice, GLEIF, Wikidata, domain age and fraud signs; sets the trust level.</td></tr>
+<tr><td>Cover Letter</td><td>6</td><td>Writes cited, fact-checked cover letters (DOCX/PDF).</td></tr>
+<tr><td>Application <i>(needs approval)</i></td><td>6</td><td>Prepares documents, a form preview or an e-mail draft; submits only after approval; records the real result.</td></tr>
+<tr><td>Gmail Intelligence</td><td>8</td><td>Reads replies and alerts (read-only), classifies, links, updates statuses, imports alert vacancies.</td></tr>
+<tr><td>Recruiter Reply Writer</td><td>8</td><td>Drafts replies from verified facts and standard answers, with placeholders for what only you can decide.</td></tr>
+<tr><td>Recruiter Reply Sender</td><td>8</td><td>Sends an approved, unchanged reply once, in the same thread.</td></tr>
+<tr><td>Interview Preparation</td><td>9</td><td>Prepares likely questions, truthful answers, technical topics and questions to ask.</td></tr>
+<tr><td>Mock Interview Coach</td><td>9</td><td>Reviews your practice answers; flags claims not in your profile.</td></tr>
+<tr><td>Career Development</td><td>9</td><td>Finds frequently requested skills, certifications and projects you lack, citing real vacancies.</td></tr>
+<tr><td>Application Analytics</td><td>9</td><td>Response and interview rates by variant; reports a difference only with enough data.</td></tr>
+</table>
+
+<h2 style="margin-top:20px">10. Dashboard pages</h2>
+<table>
+<tr><th style="width:26%">Page</th><th>What you do there</th></tr>
+<tr><td>Overview</td><td>Engine state, key numbers, recent activity, what needs you.</td></tr>
+<tr><td>Job Discovery</td><td>All vacancies, filters, freshness, re-score, duplicates; import alert e-mails, paste listings or recruiter posts.</td></tr>
+<tr><td>Recommended Jobs</td><td>Vacancies above your threshold, best match first.</td></tr>
+<tr><td>Application History</td><td>All applications, approval screens, frozen records, statuses, experiments, standard answers.</td></tr>
+<tr><td>Master Professional Profile</td><td>Uploads, fact review, conflicts, missing information.</td></tr>
+<tr><td>Resume Library</td><td>Generate, compare and download resumes; ATS and fact-check reports.</td></tr>
+<tr><td>Company Research</td><td>Trust levels, evidence, your manual checks, re-research.</td></tr>
+<tr><td>Gmail &amp; Recruiter Inbox</td><td>Sorted e-mails, links to applications, reply drafts.</td></tr>
+<tr><td>Interview Preparation</td><td>Prepared interviews and the mock interview.</td></tr>
+<tr><td>Career Recommendations</td><td>Skills, certifications and projects to build, with evidence.</td></tr>
+<tr><td>Application Analytics</td><td>Rates by resume, channel, marketplace, title, industry, experiment.</td></tr>
+<tr><td>Job Search Configuration</td><td>Search profiles: titles, locations, exclusions, threshold.</td></tr>
+<tr><td>Job Marketplace Management</td><td>Sources, career boards, your own marketplaces, sign-in links.</td></tr>
+<tr><td>Settings</td><td>API keys, model routing, Gmail connection, backups, preferences.</td></tr>
+<tr><td>Agent Activity &amp; Logs</td><td>Tasks, retries, audit trail, activity feed.</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ 11 -->
+<section>
+<h2>11. Job sources and marketplaces</h2>
+<table>
+<tr><th style="width:24%">Source</th><th style="width:20%">Access</th><th>Notes</th></tr>
+<tr><td>Remotive</td><td>Public API</td><td>Remote jobs; on by default.</td></tr>
+<tr><td>Himalayas</td><td>Public API</td><td>Remote jobs, Pakistan filter; on by default.</td></tr>
+<tr><td>Bundesagentur für Arbeit</td><td>Public API</td><td>Germany; off until you enable it.</td></tr>
+<tr><td>Arbeitnow</td><td>Public API</td><td>Germany; off until enabled.</td></tr>
+<tr><td>Adzuna</td><td>API (your key)</td><td>Many countries; off until enabled.</td></tr>
+<tr><td>Greenhouse, Lever, Ashby, SmartRecruiters, Recruitee</td><td>Public board APIs</td><td>Add specific companies' career boards.</td></tr>
+<tr><td>RSS / Atom feeds</td><td>Feeds</td><td>Any feed you add (safe XML parsing).</td></tr>
+<tr><td>LinkedIn, Indeed, Rozee.pk, Mustakbil, Bayt, Wellfound</td><td>Import only</td><td>Batch 1 (Pakistan and remote). Alert e-mails and pasted text only; never contacted by JobHunter.</td></tr>
+<tr><td>StepStone, XING</td><td>Import only</td><td>Batch 2 (Germany, later).</td></tr>
+<tr><td>Your own marketplaces</td><td>Import only</td><td>Add domains, the alert sender and a job-link pattern.</td></tr>
+<tr><td>Recruiter posts</td><td>Paste</td><td>"We're hiring… send your CV to…" posts become vacancies.</td></tr>
+<tr><td>Manual entry</td><td>Paste</td><td>Any listing from anywhere.</td></tr>
+</table>
+<h3>Match score (0–100)</h3>
+<p>Deterministic and explained: <b>skills 40</b> (verified skills, technologies and certifications found in the vacancy), <b>title 25</b> (similarity to your target titles), <b>experience 15</b> (years against the seniority asked for), <b>location 10</b> (city, country, remote), <b>language 10</b> (required languages against your levels). Exclusions and a German-language requirement you don't meet lower the score, with the reason shown.</p>
+
+</section><section>
+<h2>12. Applications: channels, statuses and approval gates</h2>
+<table>
+<tr><th style="width:24%">Channel</th><th>What happens</th></tr>
+<tr><td>Employer form</td><td>Fills the employer's own form in JobHunter's Chrome window as a preview with a screenshot. Submits only after approval. CAPTCHA, sign-in or extra steps are handed to you.</td></tr>
+<tr><td>E-mail</td><td>Drafts the e-mail with attachments in your Gmail, addressed to the address written in the vacancy or post (never a guessed one). Sent once, after approval.</td></tr>
+<tr><td>Marketplace (you apply)</td><td>Everything is prepared; the page opens in your own browser and you submit there yourself, then mark it as submitted.</td></tr>
+<tr><td>Manual</td><td>For anything else (walk-in, referral).</td></tr>
+</table>
+<p><b>Statuses:</b> draft → preparing → awaiting approval → approved → submitting → submitted (or submission unclear / needs you / failed / withdrawn), then response received → interview scheduled → interview completed → offer or rejected (or listing expired).</p>
+<h3>Approval gates (always your click)</h3>
+<ul>
+<li>Submitting any application, and every legal declaration or consent checkbox.</li>
+<li>Sending any e-mail or reply. Approval covers the exact text, recipient and attachments; an edit withdraws it.</li>
+<li>Applying to a high-risk vacancy (warning review).</li>
+<li>Connecting Gmail and other external accounts; restoring backups; anything destructive.</li>
+</ul>
+<div class="warn">A filled form is never counted as "submitted". The real outcome is recorded with evidence: the confirmation page text, the confirmation e-mail, or the Gmail message ID.</div>
+</section>
+
+<!-- ============================================================ 13 -->
+<section>
+<h2>13. Gmail integration</h2>
+<ul>
+<li><b>Connection:</b> your own Google Cloud OAuth client (testing mode, so you reconnect every 7 days), PKCE and a one-time state. Scopes are <span class="mono">gmail.readonly</span> and <span class="mono">gmail.compose</span>: no deleting, no settings. The token is DPAPI-encrypted and revoked when you disconnect.</li>
+<li><b>Sync:</b> reads recent job-related mail. Each message is stored once and linked to an application by thread, sender domain, recipient or company name.</li>
+<li><b>Sorting:</b> interview, rejection, documents request, confirmation, job alert, recruiter, other. Rules are explainable. Newsletters, social notifications, marketing and spam are recognised. Job-alert digests can't trigger "interview".</li>
+<li><b>Effects:</b> confirmations mark unclear submissions as submitted; interviews and requests mark "response received"; rejections mark "rejected". A status never moves backwards.</li>
+<li><b>Job alerts:</b> vacancy links from LinkedIn, Indeed and other alert e-mails are imported as vacancies. The links are not opened.</li>
+<li><b>Replies:</b> a plain draft appears instantly, then an AI-improved one if available. Placeholders block approval. The reply is sent once, to the original sender, in the same thread. An interrupted send is never retried automatically; you're asked to check your Sent folder.</li>
+</ul>
+
+<h2 style="margin-top:20px">14. Company research and fraud protection</h2>
+<table>
+<tr><th style="width:26%">Check</th><th>Details</th></tr>
+<tr><td>Official website</td><td>Found from the vacancy or the apply domain. Home page and legal notice are read (robots.txt respected).</td></tr>
+<tr><td>Legal register</td><td>GLEIF legal-entity lookup: active or inactive, name match.</td></tr>
+<tr><td>Wikidata</td><td>Size, founding year, official website (when you configure a contact).</td></tr>
+<tr><td>Domain age</td><td>RDAP registration date; very young domains are a warning.</td></tr>
+<tr><td>Vacancy text</td><td>Fees, deposits, messenger-only contact, free-mail recruiters, unrealistic pay, mismatched apply domains.</td></tr>
+<tr><td>Your checks</td><td>Record your own LinkedIn or register checks with a note. Overrides need a reason and are audited.</td></tr>
+</table>
+<p><b>Trust levels:</b> verified · appears legitimate · needs verification · suspicious · high risk. High-risk vacancies are blocked from resumes and applications until you review the warning.</p>
+
+<h2 style="margin-top:20px">15. Resumes and cover letters</h2>
+<ul>
+<li><b>Templates:</b> Modern (sans-serif, navy, for tech and startups), Classic (serif, conservative), Compact (dense, one page). English and German headings.</li>
+<li><b>Content:</b> selected and ordered by relevance to the vacancy, using only verified facts. Years of experience are calculated from your real dates, with overlaps merged.</li>
+<li><b>QA:</b> every number, skill, employer, title and ID is checked against the profile, and unsupported content is reverted. The text is read back from the produced files to make sure the file matches.</li>
+<li><b>ATS report:</b> keyword coverage, genuine gaps (things you don't have, which are not added), and format checks.</li>
+<li><b>Cover letters:</b> every factual sentence cites its source fact. Uncited claims are removed. Tone and language match the vacancy.</li>
+<li><b>Versions:</b> immutable. A later rejected fact flags the affected documents for regeneration.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 16 -->
+<section>
+<h2>16. Interview preparation, career advice and analytics</h2>
+<h3>Interview Preparation</h3>
+<ul>
+<li>Starts automatically when an application receives a response or invitation, using the frozen application record.</li>
+<li>Covers: likely questions (behavioural, role, technical, language), answers built from your verified facts, talking points, questions to ask the employer, and company notes.</li>
+<li>AI answers are fact-checked. Without AI, a deterministic set of questions is still produced.</li>
+<li>Mock interview: type an answer and get feedback. Claims not in your profile are flagged.</li>
+</ul>
+<h3>Career Recommendations</h3>
+<ul>
+<li>Compares what relevant vacancies ask for (skills, certifications, experience, languages) with your verified profile.</li>
+<li>Every recommendation cites the vacancies behind it. Results are cached and recalculated when your data changes.</li>
+</ul>
+<h3>Application Analytics</h3>
+<ul>
+<li>Response, interview and offer rates by resume version, cover letter, channel, marketplace, job title, industry and your own experiment labels.</li>
+<li>Honest statistics: at least 5 applications per variant and a 15-point gap are needed before a difference is reported. Otherwise it says "not enough data".</li>
+<li>First-response time comes from real e-mail and status history.</li>
+</ul>
+
+<h2 style="margin-top:20px">17. Data model (24 tables)</h2>
+<table>
+<tr><th style="width:28%">Area</th><th>Tables</th></tr>
+<tr><td>Engine and system</td><td><span class="mono">system_runs</span>, <span class="mono">tasks</span>, <span class="mono">activity_log</span>, <span class="mono">audit_log</span>, <span class="mono">settings</span>, <span class="mono">notifications</span></td></tr>
+<tr><td>Profile</td><td><span class="mono">documents</span>, <span class="mono">profile_items</span>, <span class="mono">profile_issues</span></td></tr>
+<tr><td>Jobs</td><td><span class="mono">jobs</span>, <span class="mono">job_sources</span>, <span class="mono">job_listings</span>, <span class="mono">search_profiles</span>, <span class="mono">marketplaces</span></td></tr>
+<tr><td>Companies</td><td><span class="mono">companies</span></td></tr>
+<tr><td>Documents</td><td><span class="mono">resumes</span>, <span class="mono">cover_letters</span></td></tr>
+<tr><td>Applications</td><td><span class="mono">applications</span>, <span class="mono">application_events</span>, <span class="mono">saved_answers</span></td></tr>
+<tr><td>E-mail</td><td><span class="mono">emails</span>, <span class="mono">reply_drafts</span></td></tr>
+<tr><td>Intelligence</td><td><span class="mono">interview_preps</span>, <span class="mono">mock_attempts</span></td></tr>
+</table>
+<p class="small">One <i>job</i> can have several <i>listings</i> (the same vacancy on different marketplaces). Each application freezes a copy of everything it used, so later edits never rewrite history.</p>
+</section>
+
+<!-- ============================================================ 18 -->
+<section>
+<h2>18. Security and privacy</h2>
+<table class="long">
+<tr><th style="width:24%">Control</th><th>Implementation</th></tr>
+<tr><td>Network exposure</td><td>Listens on 127.0.0.1 only. Refuses to start on another address unless <span class="mono">JOBHUNTER_ALLOW_NETWORK=true</span>.</td></tr>
+<tr><td>DNS rebinding</td><td>The Host header must be 127.0.0.1 or localhost.</td></tr>
+<tr><td>Authentication</td><td>An HttpOnly, SameSite=Strict session cookie or a token on every API call; constant-time comparison.</td></tr>
+<tr><td>Browser hardening</td><td>Content-Security-Policy (own scripts only, no third parties, no plugins). API responses are not cached (<span class="mono">no-store</span>). nosniff, no-referrer, frame protection.</td></tr>
+<tr><td>Secrets</td><td>Windows DPAPI encryption bound to your account. The API is write-only for keys. Keys, tokens and cookies are redacted in logs.</td></tr>
+<tr><td>Uploads</td><td>Extension allow-list, magic bytes, size limit (never buffered beyond it), DOCX macro and zip-bomb checks, safe file names.</td></tr>
+<tr><td>Untrusted XML</td><td>defusedxml for feeds (entity bombs blocked).</td></tr>
+<tr><td>Rate limiting</td><td>Per-route limits on changes; per-host limits on outgoing requests.</td></tr>
+<tr><td>Audit trail</td><td>Append-only log of secrets, uploads, verifications, approvals, sends, START and STOP.</td></tr>
+<tr><td>Git hygiene</td><td>The data folder, .env, secrets, OAuth files, databases and CVs are ignored. The full history was scanned: no secrets found.</td></tr>
+<tr><td>Dependencies</td><td>pip-audit: 0 known vulnerabilities. npm audit: 0. bandit: the one medium finding was fixed.</td></tr>
+<tr><td>Downloads</td><td>Every file download is confined to its own folder (no path tricks).</td></tr>
+</table>
+<div class="note"><b>Known limitation:</b> the database and documents are protected by your Windows account (and BitLocker, if enabled), not separately encrypted. Any program running as your Windows user can read the local token.</div>
+
+</section><section>
+<h2>19. Protecting your LinkedIn and Indeed accounts</h2>
+<p>LinkedIn and Indeed restrict accounts that use bots, scrapers or browser automation. JobHunter is built so that <b>its own traffic never reaches them</b>. This is enforced in one central guard and tested, including in real Chrome:</p>
+<table>
+<tr><th style="width:30%">Path</th><th>Protection</th></tr>
+<tr><td>Job sources, company research, redirects</td><td>Every request is checked before sending, redirects included. LinkedIn, licdn, lnkd.in, all Indeed domains, Glassdoor, XING, StepStone, Wellfound, Rozee, Mustakbil, Bayt and your own marketplaces are refused.</td></tr>
+<tr><td>Automated browser window</td><td>Refuses to open marketplace pages. Blocks LinkedIn and Indeed widgets and pixels embedded in employer pages, so a stored session is never sent.</td></tr>
+<tr><td>Sign-ins and apply-yourself</td><td>Opened in your normal Chrome, which JobHunter cannot see or control.</td></tr>
+<tr><td>Data from marketplaces</td><td>Only alert e-mails they sent you (read from Gmail; links never opened) and text you paste.</td></tr>
+</table>
+<div class="ok">Your part: apply on LinkedIn and Indeed yourself at a normal human pace, and don't connect other automation tools to those accounts.</div>
+</section>
+
+<!-- ============================================================ 20 -->
+<section>
+<h2>20. Quality: testing and verification</h2>
+<p><b>129 automated tests, all passing.</b> Tests never use the internet: job sources, Google and AI models are simulated. Form-filling tests run against a local form in real headless Chrome.</p>
+<table class="long">
+<tr><th style="width:28%">Suite</th><th>Covers</th></tr>
+<tr><td>Lifecycle</td><td>START/STOP, no work while stopped, idempotency, graceful stop, checkpoint resume, crash recovery.</td></tr>
+<tr><td>Security</td><td>Auth, host allow-list, DPAPI, secrets never returned, log redaction, CSP, upload limits, bind guard.</td></tr>
+<tr><td>Profile</td><td>Upload validation, grounding blocks invented facts, dedupe, conflicts, full flow.</td></tr>
+<tr><td>Resume</td><td>Verified-only assembly, QA reverts fabrications, a simulated "lying AI" whose inventions never reach the files, ATS, German.</td></tr>
+<tr><td>Discovery</td><td>All source parsers, robots.txt, 403/429 handling, de-duplication, freshness, alert parsing, scheduler.</td></tr>
+<tr><td>Companies</td><td>Fraud rules incl. negations, legal notice, register and domain checks, risk gate.</td></tr>
+<tr><td>Applications</td><td>Form planning, real-Chrome preview, submit after approval, CAPTCHA hand-over, unclear result, Gmail draft and send.</td></tr>
+<tr><td>CRM</td><td>Frozen record, read-only archive, ZIP export, interview dates, duplicates.</td></tr>
+<tr><td>Intelligence</td><td>Analytics thresholds, interview prep, mock feedback, career advice.</td></tr>
+<tr><td>Replies</td><td>Recipient = sender, placeholders, sent once in thread, edit withdraws approval, your edit wins over AI.</td></tr>
+<tr><td>Recruiter posts</td><td>Post analysis, invented recipients refused, post → vacancy → e-mail channel.</td></tr>
+<tr><td>Account guard</td><td>Marketplace hosts blocked, redirects blocked, real-Chrome widget blocking, model cooldown.</td></tr>
+<tr><td>Inbox sorting</td><td>18 real-world patterns (newsletters, spam, digests, confirmations, interviews), one-time re-sort.</td></tr>
+<tr><td>Backup</td><td>Consistent snapshot, no secrets, confined downloads.</td></tr>
+<tr><td>End to end</td><td>One vacancy through every phase, then STOP/START with no duplicate sends.</td></tr>
+</table>
+
+</section><section>
+<h2>21. Performance</h2>
+<p>Measured on a test set of fictional data: 6,000 vacancies, 1,500 companies, 400 applications, 3,000 e-mails.</p>
+<table>
+<tr><th>Request</th><th>Before</th><th>After</th></tr>
+<tr><td>Career Recommendations</td><td>42 s</td><td>~3 s first load, 34 ms cached</td></tr>
+<tr><td>System status</td><td>726 ms</td><td>9 ms</td></tr>
+<tr><td>Analytics</td><td>854 ms</td><td>320 ms</td></tr>
+<tr><td>Interviews</td><td>285–421 ms</td><td>68 ms</td></tr>
+<tr><td>Resume Library</td><td>242 ms</td><td>7 ms</td></tr>
+<tr><td>Settings (model status)</td><td>1.25 s</td><td>~0.05 s</td></tr>
+<tr><td>Overview / Jobs / Applications / Inbox</td><td colspan="2">33 / 52 / 37 / 17 ms</td></tr>
+</table>
+<p class="small">Techniques: cached keyword patterns, batched database queries, parallel and cached health checks, cached career evidence, cached Ollama model list, a reused Gemini client, and skipping failing AI models.</p>
+</section>
+
+<!-- ============================================================ 22 -->
+<section>
+<h2>22. Configuration and setup</h2>
+<h3>One-time setup</h3>
+<ol>
+<li>Run <span class="mono">scripts\setup.ps1 -Shortcut</span>. It creates the Python environment, builds the dashboard and adds a desktop shortcut.</li>
+<li>Double-click <b>JobHunter AI</b> → <b>START JOBHUNTER</b>. The dashboard opens at 127.0.0.1:8765.</li>
+<li><b>Settings → API keys:</b> add a Gemini key (and optionally Claude). Ollama is the free local fallback.</li>
+<li><b>Settings → Gmail:</b> connect with your own Google OAuth client (CONFIGURATION.md §5).</li>
+<li>Upload documents, verify the profile, create a search profile, enable sources.</li>
+<li>Save standard answers (notice period, availability, salary expectation, work permit).</li>
+</ol>
+<h3>Environment settings (.env, non-secret)</h3>
+<table>
+<tr><th style="width:36%">Key</th><th>Default · purpose</th></tr>
+<tr><td><span class="mono">JOBHUNTER_HOST / PORT</span></td><td>127.0.0.1 / 8765</td></tr>
+<tr><td><span class="mono">JOBHUNTER_ALLOW_NETWORK</span></td><td>false: leave it off</td></tr>
+<tr><td><span class="mono">JOBHUNTER_DATA_DIR</span></td><td>&lt;project&gt;/data</td></tr>
+<tr><td><span class="mono">JOBHUNTER_WORKER_CONCURRENCY</span></td><td>2 parallel tasks</td></tr>
+<tr><td><span class="mono">JOBHUNTER_DISCOVERY_INTERVAL_HOURS</span></td><td>6</td></tr>
+<tr><td><span class="mono">JOBHUNTER_FRESHNESS_INTERVAL_HOURS</span></td><td>24</td></tr>
+<tr><td><span class="mono">JOBHUNTER_MAX_UPLOAD_MB</span></td><td>15</td></tr>
+<tr><td><span class="mono">JOBHUNTER_MODEL_*</span></td><td>Model routing (also editable in Settings)</td></tr>
+<tr><td><span class="mono">JOBHUNTER_BROWSER_CHANNEL</span></td><td>chrome (or msedge)</td></tr>
+<tr><td><span class="mono">JOBHUNTER_OLLAMA_URL / N8N_URL</span></td><td>Local services</td></tr>
+</table>
+<p class="small">Secrets (API keys, Gmail token) are never in .env. They are entered in Settings and stored encrypted.</p>
+
+<h2 style="margin-top:20px">23. Backup and restore</h2>
+<ul>
+<li><b>Back up:</b> Settings → Backups → <i>Back up now</i>, or <i>Back up my data</i> in the Control Center. This creates <span class="mono">data\backups\jobhunter-backup-YYYYMMDD-HHMMSS.zip</span> with a consistent database snapshot, uploads, documents and frozen applications. The ZIP is verified after writing. Backups are never deleted automatically.</li>
+<li><b>Not included:</b> API keys, the Gmail connection, marketplace sign-ins and logs.</li>
+<li><b>Restore (manual):</b> STOP and close the Control Center → rename <span class="mono">data</span> to <span class="mono">data-old</span> → create an empty <span class="mono">data</span> → unzip the backup into it → START → re-enter keys and reconnect Gmail. Delete <span class="mono">data-old</span> only once everything looks right.</li>
+<li>Copy backups to an external drive or cloud folder yourself for an off-site copy.</li>
+</ul>
+</section>
+
+<!-- ============================================================ 24 -->
+<section>
+<h2>24. Costs</h2>
+<table>
+<tr><th style="width:30%">Item</th><th>Cost</th></tr>
+<tr><td>JobHunter software</td><td>Free: your own code, running on your laptop.</td></tr>
+<tr><td>Hosting</td><td>None: local only.</td></tr>
+<tr><td>Gemini API</td><td>The free tier covers normal personal use; heavy use may hit rate limits (handled by fallback and cooldown).</td></tr>
+<tr><td>Claude API</td><td>Optional; pay-per-use only if you add a key.</td></tr>
+<tr><td>Ollama</td><td>Free, runs locally.</td></tr>
+<tr><td>Gmail API, job APIs, GLEIF, Wikidata, RDAP</td><td>Free (Adzuna needs a free key).</td></tr>
+</table>
+
+<h2 style="margin-top:20px">25. Limitations and what stays manual</h2>
+<ul>
+<li><b>Marketplaces</b> (LinkedIn, Indeed, StepStone, XING, Wellfound, Rozee, Mustakbil, Bayt): no automated search or applying, by design (their terms, and your accounts' safety). Applications there are prepared and you submit them yourself.</li>
+<li><b>CAPTCHAs, Cloudflare checks and sign-in walls</b> are always handed to you.</li>
+<li><b>Legal declarations</b> and consent boxes are always yours to confirm.</li>
+<li><b>Gmail testing mode</b> requires reconnecting every 7 days, unless the Google app is published (a verification process).</li>
+<li><b>Restore</b> is a manual step (on purpose: it replaces data).</li>
+<li><b>Local AI</b> (qwen2.5:3b) is small. Quality is best with a Gemini or Claude key.</li>
+<li><b>Data at rest</b> is protected by your Windows account rather than separate encryption.</li>
+<li>The dashboard is reachable only from your own computer. Exposing it requires your explicit decision.</li>
+</ul>
+
+<h2 style="margin-top:20px">26. Daily use guide</h2>
+<ol>
+<li>Open the <b>Control Center</b> → <b>START</b>.</li>
+<li><b>Overview:</b> see what is new and what needs you.</li>
+<li><b>Recommended Jobs:</b> open the best matches and read the score breakdown and trust level.</li>
+<li>Paste interesting <b>recruiter posts</b> from LinkedIn in Job Discovery.</li>
+<li>Click <b>Apply</b>, review documents and answers, then <b>approve</b>. For marketplace jobs, apply yourself in your own browser and mark the application as submitted.</li>
+<li><b>Inbox:</b> check replies; draft and approve responses.</li>
+<li><b>Interview Preparation:</b> practise for upcoming interviews.</li>
+<li>Weekly: check <b>Analytics</b> and <b>Career Recommendations</b>, and make a <b>backup</b>.</li>
+<li>Press <b>STOP</b> when done.</li>
+</ol>
+</section>
+
+<!-- ============================================================ 27 -->
+<section>
+<h2>27. Project folder layout</h2>
+<table class="long">
+<tr><th style="width:36%">Path</th><th>Contents</th></tr>
+<tr><td><span class="mono">backend/app/main.py</span></td><td>App start: bind guard, migrations, engine, routes, dashboard serving.</td></tr>
+<tr><td><span class="mono">backend/app/core/</span></td><td>Engine, security middleware, secrets (DPAPI), logs and audit.</td></tr>
+<tr><td><span class="mono">backend/app/agents/</span></td><td>Agent base class, registry and the 19 agents (profile, resume, discovery, company, application, intelligence).</td></tr>
+<tr><td><span class="mono">backend/app/api/</span></td><td>8 routers, 125 endpoints.</td></tr>
+<tr><td><span class="mono">backend/app/services/</span></td><td>30 domain modules (matching, research, documents, Gmail, inbox, replies, backup, account guard…).</td></tr>
+<tr><td><span class="mono">backend/app/services/sources/</span></td><td>Job-source plugins and alert parsing.</td></tr>
+<tr><td><span class="mono">backend/app/llm/</span></td><td>Model router with fallback and cooldown.</td></tr>
+<tr><td><span class="mono">backend/app/models/</span></td><td>SQLAlchemy models (24 tables).</td></tr>
+<tr><td><span class="mono">backend/migrations/</span></td><td>9 Alembic migrations.</td></tr>
+<tr><td><span class="mono">backend/tests/</span></td><td>129 tests.</td></tr>
+<tr><td><span class="mono">frontend/src/</span></td><td>React dashboard: 15 pages and shared components.</td></tr>
+<tr><td><span class="mono">launcher/jobhunter_launcher.pyw</span></td><td>Control Center.</td></tr>
+<tr><td><span class="mono">scripts/setup.ps1</span></td><td>One-time setup.</td></tr>
+<tr><td><span class="mono">README, ARCHITECTURE, CONFIGURATION, DEVELOPMENT, SECURITY, IMPLEMENTATION_STATUS (.md)</span></td><td>Project documentation.</td></tr>
+<tr><td><span class="mono">data/</span></td><td>Your data (git-ignored, never shared).</td></tr>
+</table>
+
+<h2 style="margin-top:20px">28. Glossary</h2>
+<table>
+<tr><th style="width:26%">Term</th><th>Meaning</th></tr>
+<tr><td>Agent</td><td>A specialised worker with one responsibility, typed input and output, and validation.</td></tr>
+<tr><td>ATS</td><td>Applicant Tracking System: the software employers use to read and filter resumes.</td></tr>
+<tr><td>Verified fact</td><td>A profile fact you confirmed. The only thing documents may contain.</td></tr>
+<tr><td>Grounding</td><td>Requiring a verbatim quote from your document for every extracted fact.</td></tr>
+<tr><td>Frozen record</td><td>An unchangeable copy of a submitted application and its files.</td></tr>
+<tr><td>Idempotency key</td><td>A unique key that prevents the same action from running twice.</td></tr>
+<tr><td>Checkpoint</td><td>Saved progress of a long task, used to resume after STOP or a crash.</td></tr>
+<tr><td>Trust level</td><td>The company-research verdict, from "verified" to "high risk".</td></tr>
+<tr><td>Placeholder</td><td>A <span class="mono">[bracketed]</span> gap in a draft that only you can fill; it blocks sending.</td></tr>
+<tr><td>DPAPI</td><td>Windows Data Protection API, which encrypts secrets so only your Windows account can read them.</td></tr>
+<tr><td>CSP</td><td>Content-Security-Policy: a browser rule that lets the dashboard run only its own code.</td></tr>
+<tr><td>Account guard</td><td>The central block that keeps JobHunter's traffic away from job marketplaces.</td></tr>
+</table>
+<p class="small" style="margin-top:18px">JobHunter AI 1.0 · Generated from the project source and documentation, 18 December 2026.</p>
+</section>
+</body></html>
