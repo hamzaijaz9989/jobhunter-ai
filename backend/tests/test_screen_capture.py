@@ -9,6 +9,7 @@ import pytest
 from PIL import Image, ImageDraw, ImageFont
 
 from app.services import capture_hotkey, screen_capture
+from app.services.recruiter_posts import analyse
 from app.services.screen_capture import clean_text, merge_texts, ocr_status
 from tests.test_applications import _wait, vp  # noqa: F401
 
@@ -152,3 +153,55 @@ def test_clear_removes_captured_text(client):
                                                                            "Email sales@ostara.pk"])), "image/png")})
     n = client.delete("/api/captures?status=new,dismissed").json()["deleted"]
     assert n >= 1 and client.get("/api/captures").json() == []
+
+
+# ---------------------------------------------------------------- only the post in the middle of the feed
+from tests.feed_image import feed  # noqa: E402
+from app.services.post_layout import center_post  # noqa: E402
+from app.services.screen_capture import ocr_lines  # noqa: E402
+
+NOT_THE_POST = ("Profile viewers", "Post impressions", "See who's hiring", "Try Premium", "Contoso", "Congratulations",
+                "likes this", "Messaging", "Sample User")
+
+
+def _kept(img) -> str:
+    lines, info = center_post(img, ocr_lines(img))
+    return clean_text("\n".join(ln["text"] for ln in lines)), info
+
+
+@pytest.mark.parametrize("dark", [False, True])
+def test_feed_capture_keeps_only_the_middle_post(dark):
+    text, info = _kept(feed(dark))
+    assert info["mode"] == "card", info
+    for other in NOT_THE_POST:
+        assert other not in text, other
+    for line in ("Business Development Specialist", "Lumina Retail Pvt. Ltd.", "Apply Now: 03001234567",
+                 "Send your CV to our HR Department."):
+        assert line in text, line
+    a = analyse(text)
+    assert a["is_hiring"] and a["titles"] == ["Business Development Specialist"]
+    assert a["poster"] == "Fatima Example" and a["phones"] == ["03001234567"] and a["emails"] == []
+    assert "Lahore" in a["locations"] and not a["missing"]
+    assert any("phone or WhatsApp" in w for w in a["warnings"])
+
+
+def test_the_middle_post_wins_even_if_another_one_says_hiring():
+    text, _ = _kept(feed(main=["Happy to share that I'm starting a new position as Sales Lead at Northgate.",
+                               "Thanks to everyone who supported me along the way."]))
+    assert "starting a new position" in text and "Contoso" not in text and "See who's hiring" not in text
+    assert not analyse(text)["is_hiring"]
+
+
+def test_a_snip_of_one_post_is_read_completely(client):
+    snip = feed().crop((537, 155, 1224, 1000))  # what Win+Shift+S around one post gives
+    text, _ = _kept(snip)
+    assert "Fatima Example" in text and "Apply Now: 03001234567" in text
+    r = client.post("/api/captures/image", files={"file": ("s.png", _png(snip), "image/png")})
+    assert r.status_code == 200 and r.json()["analysis"]["phones"] == ["03001234567"]
+
+
+def test_hotkey_on_a_feed_window_stores_only_the_middle_post(client, monkeypatch):
+    monkeypatch.setattr(screen_capture, "grab_foreground", lambda: (feed(), "Feed | LinkedIn"))
+    row = screen_capture.capture_once("hotkey")
+    assert "Profile viewers" not in row["text"] and "Contoso" not in row["text"]
+    assert row["analysis"]["titles"] == ["Business Development Specialist"]

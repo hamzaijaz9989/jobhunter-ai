@@ -48,3 +48,12 @@ def test_post_becomes_vacancy_with_the_address_from_the_post(client, vp, engine_
     with session_scope() as s:
         sg = suggest(s.get(Job, out["job_id"]))
     assert sg["method"] == "email" and sg["recipients"] == ["careers@cloudnova.pk"]
+
+
+def test_phone_numbers_are_read_but_salaries_and_times_are_not():
+    a = analyse("We're hiring a Sales Officer. Salary 50000-80000 PKR, timing 11:00 – 19:00. "
+                "Apply now: call +92 300 1234567 or 042-35761234")
+    assert a["phones"] == ["+92 300 1234567", "042-35761234"] and a["emails"] == []
+    assert "how to apply (no e-mail address or link in the post)" not in a["missing"]
+    assert any("phone or WhatsApp" in w for w in a["warnings"])
+    assert analyse(POST)["phones"] == []

@@ -211,6 +211,8 @@ You scroll LinkedIn (or any site) yourself; JobHunter never touches it.
 | LinkedIn buttons, counters, menus and "…see more" removed from the text (OCR misreads like "lw" for "1w" too) | ✅ | `test_clean_text_drops_linkedin_buttons_and_counters` |
 | A tall post captured in two presses (within 45 s, overlapping lines) is joined into one; the same post twice is recognised | ✅ | `test_tall_post_in_two_presses_is_joined`, `test_merge_joins_two_overlapping_captures_only` |
 | Review list: each capture analysed like a pasted post (role, company, e-mail, location, hiring or not, warnings); correct OCR mistakes, then "Add as vacancy" with exactly the same rules (recipient must be in the post) | ✅ | `test_capture_becomes_vacancy_with_the_same_rules` |
+| Only the post in the middle of the feed is read: the centre column is found from where the text lines start, the post cards from the screenshot itself (light and dark mode); your profile on the left, ads on the right (even "See who's hiring"), the previous and next post and "X likes this" are ignored. The middle post wins even if another post says hiring. A snip of one post is read completely | ✅ | `test_feed_capture_keeps_only_the_middle_post` (light/dark), `test_the_middle_post_wins_even_if_another_one_says_hiring`, `test_a_snip_of_one_post_is_read_completely`, `test_hotkey_on_a_feed_window_stores_only_the_middle_post` |
+| Posts that say "Apply now: 03xx…" : phone numbers are read (salaries and times are not), the poster's name is filled in from "Name • 3rd+", and you are told to call or WhatsApp yourself (JobHunter never does) | ✅ | `test_phone_numbers_are_read_but_salaries_and_times_are_not` |
 | No network use at all while capturing and reading | ✅ | `test_capture_makes_no_network_requests` |
 | Clear captured text | ✅ | `test_clear_removes_captured_text` |
 
@@ -238,7 +240,7 @@ invites. OCR language follows Windows (English installed here); other languages 
 
 ## Test summary
 
-`backend: 138 passed` (`python -m pytest -q`, 2026-12-19). Frontend: type-checked production build.
+`backend: 144 passed` (`python -m pytest -q`, 2026-12-19). Frontend: type-checked production build.
 
 ## Pakistan focus (2026-12-18)
 

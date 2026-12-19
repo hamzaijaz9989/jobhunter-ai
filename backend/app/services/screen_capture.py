@@ -38,7 +38,8 @@ _UI_LINE = re.compile(
     r"video|photo|write article|sort by:?.*|"
     r"\d[\d,.]*\s*(?:k\s*)?(?:comments?|reposts?|reactions?|likes?|followers?|views?|impressions?)?(?:\s*[·•]\s*\d[\d,.]*\s*\w+)*|"
     r"(?:[\dlIO]{1,3}\s*(?:s|m|h|d|w|mo|yr)s?\s*[·•]?\s*(?:edited\s*[·•]?\s*)?[^\w\s]?)|"
-    r"[·•|]+|[^\w@#]{1,3})$")
+    r"[·•|]+|[^\w@#]{1,3}|"
+    r".{2,60}\s(?:likes|loves|celebrates|supports|commented on|reposted|finds this \w+|is interested in)(?: this)?)$")
 
 
 class CaptureUnavailable(RuntimeError):
@@ -61,7 +62,7 @@ def ocr_status() -> dict[str, Any]:
     return {"available": True, "languages": langs}
 
 
-async def _ocr_async(png: bytes) -> str:
+async def _ocr_async(png: bytes) -> list[dict[str, Any]]:
     from winrt.windows.graphics.imaging import BitmapDecoder
     from winrt.windows.media.ocr import OcrEngine
     from winrt.windows.storage.streams import DataWriter, InMemoryRandomAccessStream
@@ -78,10 +79,17 @@ async def _ocr_async(png: bytes) -> str:
     if engine is None:
         raise CaptureUnavailable("Windows OCR has no language for your user profile.")
     result = await engine.recognize_async(bitmap)
-    return "\n".join(line.text for line in result.lines)
+    lines = []
+    for line in result.lines:
+        rects = [w.bounding_rect for w in line.words]
+        if not rects:
+            continue
+        lines.append({"text": line.text, "x0": min(r.x for r in rects), "y0": min(r.y for r in rects),
+                      "x1": max(r.x + r.width for r in rects), "y1": max(r.y + r.height for r in rects)})
+    return lines
 
 
-def _prepare(img) -> bytes:
+def _prepare(img) -> tuple[bytes, float]:
     """Upscale small captures (OCR reads small screen text better at ~2x) and bound the size."""
     from PIL import Image
     from winrt.windows.media.ocr import OcrEngine
@@ -91,17 +99,29 @@ def _prepare(img) -> bytes:
     scale = 2.0 if max(img.size) * 2 <= limit else limit / max(img.size)
     if abs(scale - 1) > 0.05:
         img = img.resize((max(1, int(img.width * scale)), max(1, int(img.height * scale))), Image.LANCZOS)
+    else:
+        scale = 1.0
     buf = io.BytesIO()
     img.save(buf, "PNG")
-    return buf.getvalue()
+    return buf.getvalue(), scale
 
 
-def ocr_image(img) -> str:
-    """OCR a PIL image. Runs its own event loop (call from a worker thread, not from async code)."""
+def ocr_lines(img) -> list[dict[str, Any]]:
+    """OCR a PIL image into lines with their box in the image's own pixels.
+    Runs its own event loop (call from a worker thread, not from async code)."""
     st = ocr_status()
     if not st["available"]:
         raise CaptureUnavailable(st["error"])
-    return asyncio.run(_ocr_async(_prepare(img)))
+    png, scale = _prepare(img)
+    lines = asyncio.run(_ocr_async(png))
+    for ln in lines:
+        for k in ("x0", "y0", "x1", "y1"):
+            ln[k] = ln[k] / scale
+    return lines
+
+
+def ocr_image(img) -> str:
+    return "\n".join(ln["text"] for ln in ocr_lines(img))
 
 
 def load_image(data: bytes):
@@ -201,7 +221,10 @@ def capture_once(source: str = "hotkey", image=None) -> dict[str, Any]:
         title = None
         if image is None:
             image, title = grab_foreground()
-        text = clean_text(ocr_image(image))
+        from app.services.post_layout import center_post
+
+        lines, _info = center_post(image, ocr_lines(image))  # only the post card in the middle of the feed
+        text = clean_text("\n".join(ln["text"] for ln in lines))
         del image  # the screenshot is never written to disk
         return store_capture(text, source=source, window_title=title)
 

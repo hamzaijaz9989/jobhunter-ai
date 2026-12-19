@@ -61,7 +61,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
       <div class="stat"><b>10</b><span>build phases, all complete</span></div>
       <div class="stat"><b>19</b><span>specialised agents</span></div>
       <div class="stat"><b>133</b><span>local API endpoints</span></div>
-      <div class="stat"><b>138</b><span>automated tests, all passing</span></div>
+      <div class="stat"><b>144</b><span>automated tests, all passing</span></div>
       <div class="stat"><b>15</b><span>dashboard pages</span></div>
       <div class="stat"><b>25</b><span>database tables</span></div>
       <div class="stat"><b>21</b><span>job sources, boards and marketplaces</span></div>
@@ -167,7 +167,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <tr><td>Safe XML</td><td>defusedxml</td><td>Parsing RSS/Atom feeds without XML attacks.</td></tr>
 <tr><td>Secrets</td><td>Windows DPAPI (pywin32)</td><td>Encrypts API keys and the Gmail token, bound to your Windows account.</td></tr>
 <tr><td>Launcher</td><td>Python Tkinter (<span class="mono">.pyw</span>)</td><td>Desktop "Control Center" with START, STOP and backup.</td></tr>
-<tr><td>Testing</td><td>pytest, real headless Chrome, httpx MockTransport</td><td>138 tests; the internet is never touched in tests.</td></tr>
+<tr><td>Testing</td><td>pytest, real headless Chrome, httpx MockTransport</td><td>144 tests; the internet is never touched in tests.</td></tr>
 <tr><td>Security tooling</td><td>pip-audit, npm audit, bandit</td><td>Dependency and static security checks.</td></tr>
 <tr><td>Version control</td><td>Git, GitHub (private by your choice)</td><td>Code only. Data, CVs and secrets are git-ignored.</td></tr>
 </table>
@@ -375,7 +375,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <tr><td>LinkedIn, Indeed, Rozee.pk, Mustakbil, Bayt, Wellfound</td><td>Import only</td><td>Batch 1 (Pakistan and remote). Alert e-mails and pasted text only; never contacted by JobHunter.</td></tr>
 <tr><td>StepStone, XING</td><td>Import only</td><td>Batch 2 (Germany, later).</td></tr>
 <tr><td>Your own marketplaces</td><td>Import only</td><td>Add domains, the alert sender and a job-link pattern.</td></tr>
-<tr><td>Recruiter posts</td><td>Paste or screen capture</td><td>"We're hiring… send your CV to…" posts become vacancies. Capture: press Ctrl+Alt+Z while the post is on screen, or paste a screenshot.</td></tr>
+<tr><td>Recruiter posts</td><td>Paste or screen capture</td><td>"We're hiring… send your CV to…" posts become vacancies. Capture: press Ctrl+Alt+Z while the post is on screen, or paste a screenshot. Only the post in the middle of the feed is read; sidebars, ads and the posts above and below are ignored. Phone-only posts are flagged: you call, JobHunter prepares the documents.</td></tr>
 <tr><td>Manual entry</td><td>Paste</td><td>Any listing from anywhere.</td></tr>
 </table>
 <h3>Match score (0–100)</h3>
@@ -510,7 +510,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <!-- ============================================================ 20 -->
 <section>
 <h2>20. Quality: testing and verification</h2>
-<p><b>138 automated tests, all passing.</b> Tests never use the internet: job sources, Google and AI models are simulated. Form-filling tests run against a local form in real headless Chrome.</p>
+<p><b>144 automated tests, all passing.</b> Tests never use the internet: job sources, Google and AI models are simulated. Form-filling tests run against a local form in real headless Chrome.</p>
 <table class="long">
 <tr><th style="width:28%">Suite</th><th>Covers</th></tr>
 <tr><td>Lifecycle</td><td>START/STOP, no work while stopped, idempotency, graceful stop, checkpoint resume, crash recovery.</td></tr>
@@ -524,7 +524,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <tr><td>Intelligence</td><td>Analytics thresholds, interview prep, mock feedback, career advice.</td></tr>
 <tr><td>Replies</td><td>Recipient = sender, placeholders, sent once in thread, edit withdraws approval, your edit wins over AI.</td></tr>
 <tr><td>Recruiter posts</td><td>Post analysis, invented recipients refused, post → vacancy → e-mail channel.</td></tr>
-<tr><td>Screen capture</td><td>Real Windows OCR on rendered posts, LinkedIn noise removed, tall posts joined, capture key registered with Windows, same recipient rules, no network use.</td></tr>
+<tr><td>Screen capture</td><td>Real Windows OCR on rendered posts and a three-column feed (light and dark), only the middle post kept, LinkedIn noise removed, tall posts joined, capture key registered with Windows, same recipient rules, no network use.</td></tr>
 <tr><td>Account guard</td><td>Marketplace hosts blocked, redirects blocked, real-Chrome widget blocking, model cooldown.</td></tr>
 <tr><td>Inbox sorting</td><td>18 real-world patterns (newsletters, spam, digests, confirmations, interviews), one-time re-sort.</td></tr>
 <tr><td>Backup</td><td>Consistent snapshot, no secrets, confined downloads.</td></tr>
@@ -637,7 +637,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <tr><td><span class="mono">backend/app/llm/</span></td><td>Model router with fallback and cooldown.</td></tr>
 <tr><td><span class="mono">backend/app/models/</span></td><td>SQLAlchemy models (25 tables).</td></tr>
 <tr><td><span class="mono">backend/migrations/</span></td><td>9 Alembic migrations.</td></tr>
-<tr><td><span class="mono">backend/tests/</span></td><td>138 tests.</td></tr>
+<tr><td><span class="mono">backend/tests/</span></td><td>144 tests.</td></tr>
 <tr><td><span class="mono">frontend/src/</span></td><td>React dashboard: 15 pages and shared components.</td></tr>
 <tr><td><span class="mono">launcher/jobhunter_launcher.pyw</span></td><td>Control Center.</td></tr>
 <tr><td><span class="mono">scripts/setup.ps1</span></td><td>One-time setup.</td></tr>

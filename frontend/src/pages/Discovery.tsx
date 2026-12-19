@@ -12,7 +12,7 @@ const AGENTS = ['job_discovery', 'job_matching', 'job_freshness', 'duplicate_det
 
 type PostAnalysis = {
   is_hiring: boolean; signals: string[]; titles: string[]; companies: { name: string; from: string }[]
-  emails: string[]; links: string[]; locations: string[]; missing: string[]; warnings: string[]
+  emails: string[]; links: string[]; phones?: string[]; poster?: string | null; locations: string[]; missing: string[]; warnings: string[]
 }
 
 function RecruiterPost({ onDone, capture }: { onDone: () => void; capture?: Capture }) {
@@ -27,7 +27,7 @@ function RecruiterPost({ onDone, capture }: { onDone: () => void; capture?: Capt
     try {
       const r = await api.post<PostAnalysis>('/api/recruiter-posts/analyse', { text, post_url: url || null })
       setA(r)
-      setF({ poster: f.poster, title: r.titles[0] ?? '', company: r.companies[0]?.name ?? '', location: r.locations.join(', '),
+      setF({ poster: f.poster || r.poster || '', title: r.titles[0] ?? '', company: r.companies[0]?.name ?? '', location: r.locations.join(', '),
              recipient: r.emails.length === 1 ? r.emails[0] : '' })
     } catch (err) { toast.show((err as Error).message, true) }
   }
@@ -45,6 +45,7 @@ function RecruiterPost({ onDone, capture }: { onDone: () => void; capture?: Capt
         <div className="stack" style={{ gap: 8 }}>
           {!a.is_hiring && <div className="banner warn">No hiring wording found in this post.</div>}
           {a.warnings.map((w, i) => <div key={i} className="banner warn">{w}</div>)}
+          {(a.phones?.length ?? 0) > 0 && <div className="banner info">Phone in the post: {a.phones!.join(', ')}. Call or WhatsApp them yourself; JobHunter prepares your CV and cover letter.</div>}
           {a.missing.length > 0 && <div className="banner info">Not in the post: {a.missing.join(', ')}. Fill in what you know; leave the address empty if there is none.</div>}
           {a.signals.length > 0 && <div className="muted" style={{ fontSize: 12 }}>Found: {a.signals.join(' · ')}{a.companies.some(c => c.from !== 'post text') ? ` · company ${a.companies.filter(c => c.from !== 'post text').map(c => `${c.name} (${c.from})`).join(', ')}` : ''}</div>}
           <div className="grid g-2" style={{ gap: 8 }}>
@@ -120,7 +121,7 @@ function CapturePanel({ onDone }: { onDone: () => void }) {
       <div className="card-head"><h3><ScanText size={15} style={{ verticalAlign: -2 }} /> Capture hiring posts from your screen</h3>
         {list.length > 0 && <span className="pill brand">{list.length} to review</span>}</div>
       <div className="card-pad stack" style={{ gap: 10 }}>
-        <div className="muted" style={{ fontSize: 12.5 }}>Scroll LinkedIn (or any site) yourself. When a hiring post is on screen, click its &quot;…see more&quot; and press <b>{s?.hotkey.combo ?? 'Ctrl+Alt+Z'}</b>. JobHunter takes one screenshot of the window in front, reads the text with Windows&apos; built-in OCR on this laptop and keeps only the text. Nothing is sent to LinkedIn or anywhere else, so your account sees a person scrolling. A tall post? Press again after scrolling: the two captures are joined.</div>
+        <div className="muted" style={{ fontSize: 12.5 }}>Scroll LinkedIn (or any site) yourself. When a hiring post is on screen, click its &quot;…see more&quot; and press <b>{s?.hotkey.combo ?? 'Ctrl+Alt+Z'}</b>. JobHunter takes one screenshot of the window in front, reads it with Windows&apos; built-in OCR on this laptop and keeps only the text of the post in the middle of the feed: your profile on the left, ads on the right and the posts above and below are ignored. Nothing is sent to LinkedIn or anywhere else, so your account sees a person scrolling. A tall post? Press again after scrolling: the two captures are joined.</div>
         {s && !s.ocr.available && <div className="banner warn">{s.ocr.error}</div>}
         {s?.hotkey.error && <div className="banner warn">{s.hotkey.error}</div>}
         {s?.hotkey.last && !s.hotkey.last.ok && <div className="banner warn">Last capture: {s.hotkey.last.error}</div>}
@@ -148,7 +149,8 @@ function CapturePanel({ onDone }: { onDone: () => void }) {
                       {a?.companies[0] && <span className="muted" style={{ fontSize: 13 }}>· {a.companies[0].name}</span>}
                       {a?.locations.length ? <span className="muted" style={{ fontSize: 13 }}>· {a.locations.join(', ')}</span> : null}
                       <span className={`pill ${a?.is_hiring ? 'ok' : 'warn'}`}>{a?.is_hiring ? 'hiring post' : 'no hiring wording'}</span>
-                      {a?.emails.length ? <span className="pill brand">{a.emails[0]}</span> : <span className="pill">no e-mail</span>}
+                      {a?.emails.length ? <span className="pill brand">{a.emails[0]}</span> : a?.phones?.length ? <span className="pill brand">☎ {a.phones[0]}</span> : <span className="pill">no e-mail</span>}
+                      {a?.poster && <span className="muted" style={{ fontSize: 12.5 }}>by {a.poster}</span>}
                       {a?.warnings.length ? <span className="pill warn">{a.warnings.length} warning{a.warnings.length > 1 ? 's' : ''}</span> : null}
                       <div style={{ flex: 1 }} />
                       <button className="btn btn-sm" onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? 'Close' : 'Review'}</button>
