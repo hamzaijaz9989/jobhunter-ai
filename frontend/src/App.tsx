@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import {
   Activity, BarChart3, Bell, Briefcase, Building2, FileText, GraduationCap, Inbox, LayoutDashboard,
-  Lightbulb, ListChecks, Play, Search, Settings as SettingsIcon, SlidersHorizontal, Square, Star, Store, UserCircle2,
-} from 'lucide-react'
+  Lightbulb, ListChecks, Play, Search, Settings as SettingsIcon, SlidersHorizontal, Square, Star, Store, UserCircle2, Radar } from 'lucide-react'
 import { api, type EngineStatus, type Section } from './api'
 import { fmtAgo, usePoll } from './hooks'
 import Overview from './pages/Overview'
@@ -13,6 +12,7 @@ import ActivityPage from './pages/Activity'
 import Planned from './pages/Planned'
 import Resumes from './pages/Resumes'
 import Discovery from './pages/Discovery'
+import Find from './pages/Find'
 import Recommended from './pages/Recommended'
 import SearchConfig from './pages/SearchConfig'
 import Marketplaces from './pages/Marketplaces'
@@ -24,13 +24,13 @@ import Career from './pages/Career'
 import Analytics from './pages/Analytics'
 
 const ICONS: Record<string, typeof Activity> = {
-  overview: LayoutDashboard, discovery: Search, recommended: Star, 'search-config': SlidersHorizontal,
+  overview: LayoutDashboard, find: Radar, discovery: Search, recommended: Star, 'search-config': SlidersHorizontal,
   resumes: FileText, profile: UserCircle2, applications: ListChecks, companies: Building2, inbox: Inbox,
   interviews: GraduationCap, career: Lightbulb, analytics: BarChart3, marketplaces: Store,
   settings: SettingsIcon, activity: Activity,
 }
 const GROUPS: [string, string[]][] = [
-  ['Workspace', ['overview', 'discovery', 'recommended', 'applications']],
+  ['Workspace', ['overview', 'find', 'discovery', 'recommended', 'applications']],
   ['Intelligence', ['profile', 'resumes', 'companies', 'inbox', 'interviews', 'career', 'analytics']],
   ['Configure', ['search-config', 'marketplaces', 'settings', 'activity']],
 ]
@@ -146,6 +146,7 @@ export default function App() {
             <Route path="/overview" element={<Overview />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/resumes" element={<Resumes />} />
+            <Route path="/find" element={<Find />} />
             <Route path="/discovery" element={<Discovery />} />
             <Route path="/recommended" element={<Recommended />} />
             <Route path="/search-config" element={<SearchConfig />} />

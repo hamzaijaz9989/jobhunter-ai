@@ -260,6 +260,8 @@ def store_capture(text: str, *, source: str, window_title: str | None = None) ->
                           analysis=analyse(text), status="new", parts=1, created_at=now, updated_at=now)
         db.add(row)
         db.flush()
+        from app.services.linkedin_finder import credit_capture
+        credit_capture(db)  # the search you opened just before found this post
         return {**_row(row), "outcome": "new"}
 
 

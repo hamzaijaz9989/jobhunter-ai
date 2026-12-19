@@ -219,6 +219,21 @@ You scroll LinkedIn (or any site) yourself; JobHunter never touches it.
 Not included on purpose: continuous watching of the screen, reading LinkedIn pages automatically, sending DMs or
 invites. OCR language follows Windows (English installed here); other languages need a Windows language pack.
 
+## 1.2 — Find on LinkedIn ✅
+
+New page "Find on LinkedIn": the searches you would type yourself, written from your search profiles.
+
+| Item | Status | Evidence |
+|---|---|---|
+| Hiring-post searches per group of 3 titles: hiring wording and "send your CV" wording, your cities or remote, newest first, last 24 h or week; "open to work", "looking for a job" and your excluded words filtered out in the query | ✅ | `test_plan_covers_posts_jobs_recruiters_and_indeed` |
+| LinkedIn Jobs searches per title group and city (plus remote for Pakistan), newest first; recruiter searches (talent acquisition, HR, recruiters in your field) and "#hiring" posts near you; the same job searches on Indeed Pakistan | ✅ | same test |
+| Settings: period, number of titles, which kinds | ✅ | `test_settings_change_the_plan` |
+| Daily checklist: "Open next search", opened searches marked, a new list every day; a post captured within 30 min after opening a search counts for that search, and searches that found posts move up | ✅ | `test_daily_checklist_and_what_worked`, `test_searches_that_found_posts_move_up` |
+| JobHunter only builds links: no request to LinkedIn; links open in your browser without telling LinkedIn where they came from (noreferrer) | ✅ | `test_finder_never_contacts_linkedin` |
+
+Not built on purpose: a browser extension that reads LinkedIn, automatic searching or scrolling. LinkedIn's User
+Agreement bans scraping plug-ins and restricts accounts that use them.
+
 ## Not available / your decisions
 
 * LinkedIn, Indeed, StepStone, XING, Wellfound: no automated access by design (their terms) — job-alert
@@ -240,7 +255,7 @@ invites. OCR language follows Windows (English installed here); other languages 
 
 ## Test summary
 
-`backend: 144 passed` (`python -m pytest -q`, 2026-12-19). Frontend: type-checked production build.
+`backend: 149 passed` (`python -m pytest -q`, 2026-12-19). Frontend: type-checked production build.
 
 ## Pakistan focus (2026-12-18)
 

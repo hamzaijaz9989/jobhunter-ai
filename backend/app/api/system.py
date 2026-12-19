@@ -74,7 +74,7 @@ def runs(db: Session = Depends(get_db), limit: int = Query(20, le=200)):
 
 # ---------------------------------------------------------------- capabilities
 SECTIONS = [
-    ("overview", "Overview", 1, True), ("discovery", "Job Discovery", 4, True),
+    ("overview", "Overview", 1, True), ("find", "Find on LinkedIn", 4, True), ("discovery", "Job Discovery", 4, True),
     ("recommended", "Recommended Jobs", 4, True), ("search-config", "Job Search Configuration", 4, True),
     ("resumes", "Resume Library", 3, True), ("profile", "Master Professional Profile", 2, True),
     ("applications", "Application History", 7, True), ("companies", "Company Research", 5, True),

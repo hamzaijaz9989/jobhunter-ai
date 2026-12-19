@@ -614,3 +614,70 @@ def clear_captures(status: str = "dismissed", db: Session = Depends(get_db)):
     n = db.execute(q).rowcount
     audit("user", "capture.clear", None, {"status": status, "deleted": n}, db=db)
     return {"deleted": n}
+
+
+# ================================================================ Find on LinkedIn (links only; you open them)
+class FinderSettings(BaseModel):
+    period: Literal["past-24h", "past-week"] = "past-24h"
+    kinds: list[Literal["posts", "jobs", "recruiters", "other"]] = ["posts", "jobs", "recruiters", "other"]
+    max_titles: int = Field(default=15, ge=1, le=60)
+
+
+def _finder(db: Session) -> dict[str, Any]:
+    from app.services import linkedin_finder as lf
+    v = lf.load_state(db)
+    profiles = list(db.scalars(select(SearchProfile)))
+    plan = lf.ranked(lf.build_plan(profiles, v["settings"]), v)
+    lf.save_state(db, v)  # starts a fresh checklist on a new day
+    titles = lf._titles([p for p in profiles if p.enabled], 10_000)
+    return {"day": v["day"], "settings": v["settings"], "searches": plan,
+            "done_today": sum(1 for p in plan if p["done_today"]), "total": len(plan),
+            "profiles": sum(1 for p in profiles if p.enabled), "titles": len(titles),
+            "titles_used": min(len(titles), int(v["settings"].get("max_titles", 15)))}
+
+
+@router.get("/finder")
+def finder_plan(db: Session = Depends(get_db)):
+    return _finder(db)
+
+
+@router.put("/finder/settings")
+def finder_settings(body: FinderSettings, db: Session = Depends(get_db)):
+    from app.services import linkedin_finder as lf
+    v = lf.load_state(db)
+    v["settings"] = body.model_dump()
+    lf.save_state(db, v)
+    db.flush()
+    return _finder(db)
+
+
+@router.post("/finder/{sid}/opened")
+def finder_opened(sid: str, db: Session = Depends(get_db)):
+    """You opened this search in your browser (JobHunter itself never contacts LinkedIn)."""
+    from app.services import linkedin_finder as lf
+    if not re.fullmatch(r"[0-9a-f]{12}", sid):
+        raise HTTPException(400, "unknown search")
+    lf.mark_opened(db, sid)
+    db.flush()
+    return _finder(db)
+
+
+@router.post("/finder/{sid}/undo")
+def finder_undo(sid: str, db: Session = Depends(get_db)):
+    from app.services import linkedin_finder as lf
+    v = lf.load_state(db)
+    v["done"] = [x for x in v["done"] if x != sid]
+    lf.save_state(db, v)
+    db.flush()
+    return _finder(db)
+
+
+@router.post("/finder/reset")
+def finder_reset(db: Session = Depends(get_db)):
+    """Start today's checklist again (what each search found is kept)."""
+    from app.services import linkedin_finder as lf
+    v = lf.load_state(db)
+    v["done"] = []
+    lf.save_state(db, v)
+    db.flush()
+    return _finder(db)

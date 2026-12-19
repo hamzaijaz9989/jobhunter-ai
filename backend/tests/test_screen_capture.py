@@ -114,11 +114,14 @@ def test_capture_key_press_takes_one_capture(client, monkeypatch):
     lines = ["Now hiring: Cloud Support Engineer at Brookvale Tech", "Remote, Pakistan",
              "Send your resume to people@brookvale.dev"]
     monkeypatch.setattr(screen_capture, "grab_foreground", lambda: (_img(lines), "Feed | LinkedIn"))
-    st = client.put("/api/captures/hotkey", json={"enabled": True, "key": "Z"}).json()
+    for key in ("Z", "K", "S", "Q", "J"):  # your running JobHunter may already hold Ctrl+Alt+Z
+        st = client.put("/api/captures/hotkey", json={"enabled": True, "key": key}).json()
+        if not st["hotkey"]["error"]:
+            break
     try:
         if st["hotkey"]["error"]:
-            pytest.skip(st["hotkey"]["error"])  # another program already owns Ctrl+Alt+Z
-        assert st["hotkey"]["active"] and st["setting"] == {"enabled": True, "key": "Z"}
+            pytest.skip(st["hotkey"]["error"])
+        assert st["hotkey"]["active"] and st["setting"] == {"enabled": True, "key": key}
         before = capture_hotkey.listener.count
         ctypes.windll.user32.PostThreadMessageW(capture_hotkey.listener._tid, capture_hotkey.WM_HOTKEY,
                                                 capture_hotkey.HOTKEY_ID, 0)
