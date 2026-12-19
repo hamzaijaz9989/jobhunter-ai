@@ -52,7 +52,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <!-- ============================================================ COVER -->
 <div class="cover">
   <div class="band">
-    <div style="font-size:11pt;letter-spacing:2px;opacity:.85">COMPLETE PROJECT GUIDE · VERSION 1.0</div>
+    <div style="font-size:11pt;letter-spacing:2px;opacity:.85">COMPLETE PROJECT GUIDE · VERSION 1.1</div>
     <h1>JobHunter AI</h1>
     <div class="sub">A local-first, multi-agent job-hunting system that finds real vacancies, writes truthful tailored applications, and sends nothing without your approval.</div>
   </div>
@@ -60,16 +60,16 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
     <div class="stats">
       <div class="stat"><b>10</b><span>build phases, all complete</span></div>
       <div class="stat"><b>19</b><span>specialised agents</span></div>
-      <div class="stat"><b>125</b><span>local API endpoints</span></div>
-      <div class="stat"><b>129</b><span>automated tests, all passing</span></div>
+      <div class="stat"><b>133</b><span>local API endpoints</span></div>
+      <div class="stat"><b>138</b><span>automated tests, all passing</span></div>
       <div class="stat"><b>15</b><span>dashboard pages</span></div>
-      <div class="stat"><b>24</b><span>database tables</span></div>
+      <div class="stat"><b>25</b><span>database tables</span></div>
       <div class="stat"><b>21</b><span>job sources, boards and marketplaces</span></div>
       <div class="stat"><b>0</b><span>monthly cost on the free tier</span></div>
     </div>
     <div class="note"><b>Mission:</b> maximise genuine interviews, not application volume. Nothing about you is invented, and nothing is sent, submitted or published without your explicit approval.</div>
   </div>
-  <div class="meta">Runs on your Windows 11 laptop at <span class="mono">http://127.0.0.1:8765</span> · Backend Python/FastAPI · Dashboard React · Database SQLite · Document date: 18 December 2026</div>
+  <div class="meta">Runs on your Windows 11 laptop at <span class="mono">http://127.0.0.1:8765</span> · Backend Python/FastAPI · Dashboard React · Database SQLite · Document date: 19 December 2026</div>
 </div>
 
 <!-- ============================================================ TOC -->
@@ -113,7 +113,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <p>JobHunter AI is a personal job-hunting assistant that runs entirely on your own computer. It is a team of specialised software agents coordinated by a central engine. Together they cover the whole job search:</p>
 <ul>
 <li><b>Know you:</b> it reads your resumes and certificates and builds a <b>Master Professional Profile</b>, in which every fact is tied to a quote from your own documents and verified by you.</li>
-<li><b>Find work:</b> it collects vacancies from permitted job APIs and boards, from job-alert e-mails, and from recruiter posts you paste in. It removes duplicates across marketplaces and scores each vacancy 0–100 against your profile, with every point explained.</li>
+<li><b>Find work:</b> it collects vacancies from permitted job APIs and boards, from job-alert e-mails, and from recruiter posts you paste in or capture from your screen with one key press. It removes duplicates across marketplaces and scores each vacancy 0–100 against your profile, with every point explained.</li>
 <li><b>Check employers:</b> before you apply, it researches the company (official website, legal notice, the GLEIF register, Wikidata, domain age) and flags fraud signs.</li>
 <li><b>Write applications:</b> it builds an ATS-friendly resume and cover letter for each vacancy, using only verified facts, and fact-checks every sentence.</li>
 <li><b>Apply with you:</b> it fills employer forms as a preview, drafts e-mails in your Gmail, or prepares everything for you to submit yourself on a marketplace. It submits only after your approval and records the real result.</li>
@@ -151,9 +151,9 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <table class="long">
 <tr><th style="width:20%">Layer</th><th style="width:30%">Technology</th><th>Used for</th></tr>
 <tr><td>Backend language</td><td>Python 3.12+</td><td>All agents, services and the API.</td></tr>
-<tr><td>Web API</td><td>FastAPI + Uvicorn</td><td>125 local REST endpoints; interactive API docs at <span class="mono">/docs</span>.</td></tr>
+<tr><td>Web API</td><td>FastAPI + Uvicorn</td><td>133 local REST endpoints; interactive API docs at <span class="mono">/docs</span>.</td></tr>
 <tr><td>Data validation</td><td>Pydantic 2, pydantic-settings</td><td>Every agent's input and output is a typed model; configuration comes from <span class="mono">.env</span>.</td></tr>
-<tr><td>Database</td><td>SQLite (WAL mode) + SQLAlchemy 2.0</td><td>A single file, <span class="mono">data/jobhunter.db</span>, with 24 tables.</td></tr>
+<tr><td>Database</td><td>SQLite (WAL mode) + SQLAlchemy 2.0</td><td>A single file, <span class="mono">data/jobhunter.db</span>, with 25 tables.</td></tr>
 <tr><td>Migrations</td><td>Alembic</td><td>9 versioned schema migrations, applied automatically at START.</td></tr>
 <tr><td>Dashboard</td><td>React 19, React Router 7, TypeScript 7</td><td>15-page single-page app, served by the backend itself.</td></tr>
 <tr><td>Build tools</td><td>Vite 8, oxlint</td><td>Fast production build and linting.</td></tr>
@@ -167,7 +167,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <tr><td>Safe XML</td><td>defusedxml</td><td>Parsing RSS/Atom feeds without XML attacks.</td></tr>
 <tr><td>Secrets</td><td>Windows DPAPI (pywin32)</td><td>Encrypts API keys and the Gmail token, bound to your Windows account.</td></tr>
 <tr><td>Launcher</td><td>Python Tkinter (<span class="mono">.pyw</span>)</td><td>Desktop "Control Center" with START, STOP and backup.</td></tr>
-<tr><td>Testing</td><td>pytest, real headless Chrome, httpx MockTransport</td><td>129 tests; the internet is never touched in tests.</td></tr>
+<tr><td>Testing</td><td>pytest, real headless Chrome, httpx MockTransport</td><td>138 tests; the internet is never touched in tests.</td></tr>
 <tr><td>Security tooling</td><td>pip-audit, npm audit, bandit</td><td>Dependency and static security checks.</td></tr>
 <tr><td>Version control</td><td>Git, GitHub (private by your choice)</td><td>Code only. Data, CVs and secrets are git-ignored.</td></tr>
 </table>
@@ -255,7 +255,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <li><b>Build your profile.</b> Upload every resume version, certificates and project write-ups. The Profile Intelligence Agent extracts facts (experience, education, skills, languages, certifications, projects, personal details). Each fact carries the exact quote it came from, and a fact without a quote is dropped. Duplicates are merged, conflicts between resume versions are flagged, and missing information is listed.</li>
 <li><b>Verify.</b> You verify, edit or reject each fact and resolve conflicts. Only verified facts are ever used.</li>
 <li><b>Define the search.</b> On Job Search Configuration, set target titles, locations, remote preference, exclusions, languages and a minimum score. On Job Marketplace Management, enable sources, add company career boards and add your own marketplaces.</li>
-<li><b>Discover.</b> After START, the Job Discovery Agent queries the enabled sources through their official APIs and feeds. LinkedIn, Indeed and the other marketplaces arrive only through the job-alert e-mails they send you, or as recruiter posts you paste in.</li>
+<li><b>Discover.</b> After START, the Job Discovery Agent queries the enabled sources through their official APIs and feeds. LinkedIn, Indeed and the other marketplaces arrive only through the job-alert e-mails they send you, or as recruiter posts you paste in or capture from your screen (Ctrl+Alt+J).</li>
 <li><b>Clean and score.</b> Duplicates across marketplaces are merged (URL, IDs, normalised company/title/location, description similarity), and every merge records its reason. Each vacancy gets a 0–100 match score: skills 40, title 25, experience 15, location 10, language 10. The breakdown is shown.</li>
 <li><b>Check the employer.</b> Company research runs automatically and gives each vacancy a trust level. High-risk vacancies are blocked until you review the warning.</li>
 <li><b>Apply.</b> Click <i>Apply</i> on a vacancy. JobHunter suggests the channel (employer form, e-mail, or apply-yourself on a marketplace), generates the tailored resume and cover letter, and fills the employer form as a preview (screenshot, nothing sent) or drafts the e-mail in Gmail. Questions it cannot answer truthfully, and legal declarations, are left for you.</li>
@@ -308,7 +308,8 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <ul><li>Interview Preparation (automatic after a response), Mock Interview Coach, Career Development recommendations, Application Analytics with experiment labels and minimum-sample rules.</li></ul></div>
 <div class="phase"><h3>Phase 10 — Final Integration <span class="tag">COMPLETE</span></h3>
 <ul><li>An end-to-end test across every phase, performance work (6,000-vacancy test set), a security review (pip-audit, npm audit, bandit, CSP, defusedxml, bind guard), backups, the recruiter post agent, and full documentation.</li>
-<li>1.0.1: a central account guard for LinkedIn and Indeed, more accurate e-mail sorting, AI-model cooldown, faster settings.</li></ul></div>
+<li>1.0.1: a central account guard for LinkedIn and Indeed, more accurate e-mail sorting, AI-model cooldown, faster settings.</li>
+<li>1.1: capture hiring posts from your screen with one key press (offline Windows OCR, text only, nothing sent to LinkedIn).</li></ul></div>
 </section>
 
 <!-- ============================================================ 9 -->
@@ -342,7 +343,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <table>
 <tr><th style="width:26%">Page</th><th>What you do there</th></tr>
 <tr><td>Overview</td><td>Engine state, key numbers, recent activity, what needs you.</td></tr>
-<tr><td>Job Discovery</td><td>All vacancies, filters, freshness, re-score, duplicates; import alert e-mails, paste listings or recruiter posts.</td></tr>
+<tr><td>Job Discovery</td><td>All vacancies, filters, freshness, re-score, duplicates; capture posts from your screen; import alert e-mails, paste listings or recruiter posts.</td></tr>
 <tr><td>Recommended Jobs</td><td>Vacancies above your threshold, best match first.</td></tr>
 <tr><td>Application History</td><td>All applications, approval screens, frozen records, statuses, experiments, standard answers.</td></tr>
 <tr><td>Master Professional Profile</td><td>Uploads, fact review, conflicts, missing information.</td></tr>
@@ -374,7 +375,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <tr><td>LinkedIn, Indeed, Rozee.pk, Mustakbil, Bayt, Wellfound</td><td>Import only</td><td>Batch 1 (Pakistan and remote). Alert e-mails and pasted text only; never contacted by JobHunter.</td></tr>
 <tr><td>StepStone, XING</td><td>Import only</td><td>Batch 2 (Germany, later).</td></tr>
 <tr><td>Your own marketplaces</td><td>Import only</td><td>Add domains, the alert sender and a job-link pattern.</td></tr>
-<tr><td>Recruiter posts</td><td>Paste</td><td>"We're hiring… send your CV to…" posts become vacancies.</td></tr>
+<tr><td>Recruiter posts</td><td>Paste or screen capture</td><td>"We're hiring… send your CV to…" posts become vacancies. Capture: press Ctrl+Alt+J while the post is on screen, or paste a screenshot.</td></tr>
 <tr><td>Manual entry</td><td>Paste</td><td>Any listing from anywhere.</td></tr>
 </table>
 <h3>Match score (0–100)</h3>
@@ -457,12 +458,12 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <li>First-response time comes from real e-mail and status history.</li>
 </ul>
 
-<h2 style="margin-top:20px">17. Data model (24 tables)</h2>
+<h2 style="margin-top:20px">17. Data model (25 tables)</h2>
 <table>
 <tr><th style="width:28%">Area</th><th>Tables</th></tr>
 <tr><td>Engine and system</td><td><span class="mono">system_runs</span>, <span class="mono">tasks</span>, <span class="mono">activity_log</span>, <span class="mono">audit_log</span>, <span class="mono">settings</span>, <span class="mono">notifications</span></td></tr>
 <tr><td>Profile</td><td><span class="mono">documents</span>, <span class="mono">profile_items</span>, <span class="mono">profile_issues</span></td></tr>
-<tr><td>Jobs</td><td><span class="mono">jobs</span>, <span class="mono">job_sources</span>, <span class="mono">job_listings</span>, <span class="mono">search_profiles</span>, <span class="mono">marketplaces</span></td></tr>
+<tr><td>Jobs</td><td><span class="mono">jobs</span>, <span class="mono">job_sources</span>, <span class="mono">job_listings</span>, <span class="mono">search_profiles</span>, <span class="mono">marketplaces</span>, <span class="mono">post_captures</span></td></tr>
 <tr><td>Companies</td><td><span class="mono">companies</span></td></tr>
 <tr><td>Documents</td><td><span class="mono">resumes</span>, <span class="mono">cover_letters</span></td></tr>
 <tr><td>Applications</td><td><span class="mono">applications</span>, <span class="mono">application_events</span>, <span class="mono">saved_answers</span></td></tr>
@@ -500,7 +501,8 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <tr><td>Job sources, company research, redirects</td><td>Every request is checked before sending, redirects included. LinkedIn, licdn, lnkd.in, all Indeed domains, Glassdoor, XING, StepStone, Wellfound, Rozee, Mustakbil, Bayt and your own marketplaces are refused.</td></tr>
 <tr><td>Automated browser window</td><td>Refuses to open marketplace pages. Blocks LinkedIn and Indeed widgets and pixels embedded in employer pages, so a stored session is never sent.</td></tr>
 <tr><td>Sign-ins and apply-yourself</td><td>Opened in your normal Chrome, which JobHunter cannot see or control.</td></tr>
-<tr><td>Data from marketplaces</td><td>Only alert e-mails they sent you (read from Gmail; links never opened) and text you paste.</td></tr>
+<tr><td>Data from marketplaces</td><td>Only alert e-mails they sent you (read from Gmail; links never opened), text you paste, and screen captures you take.</td></tr>
+<tr><td>Screen capture</td><td>One Windows screenshot of the window in front when you press the key, read by the offline Windows OCR. No extension, no script in the page, no request to LinkedIn: to LinkedIn you are a person scrolling. Only the text is kept.</td></tr>
 </table>
 <div class="ok">Your part: apply on LinkedIn and Indeed yourself at a normal human pace, and don't connect other automation tools to those accounts.</div>
 </section>
@@ -508,7 +510,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <!-- ============================================================ 20 -->
 <section>
 <h2>20. Quality: testing and verification</h2>
-<p><b>129 automated tests, all passing.</b> Tests never use the internet: job sources, Google and AI models are simulated. Form-filling tests run against a local form in real headless Chrome.</p>
+<p><b>138 automated tests, all passing.</b> Tests never use the internet: job sources, Google and AI models are simulated. Form-filling tests run against a local form in real headless Chrome.</p>
 <table class="long">
 <tr><th style="width:28%">Suite</th><th>Covers</th></tr>
 <tr><td>Lifecycle</td><td>START/STOP, no work while stopped, idempotency, graceful stop, checkpoint resume, crash recovery.</td></tr>
@@ -522,6 +524,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <tr><td>Intelligence</td><td>Analytics thresholds, interview prep, mock feedback, career advice.</td></tr>
 <tr><td>Replies</td><td>Recipient = sender, placeholders, sent once in thread, edit withdraws approval, your edit wins over AI.</td></tr>
 <tr><td>Recruiter posts</td><td>Post analysis, invented recipients refused, post → vacancy → e-mail channel.</td></tr>
+<tr><td>Screen capture</td><td>Real Windows OCR on rendered posts, LinkedIn noise removed, tall posts joined, capture key registered with Windows, same recipient rules, no network use.</td></tr>
 <tr><td>Account guard</td><td>Marketplace hosts blocked, redirects blocked, real-Chrome widget blocking, model cooldown.</td></tr>
 <tr><td>Inbox sorting</td><td>18 real-world patterns (newsletters, spam, digests, confirmations, interviews), one-time re-sort.</td></tr>
 <tr><td>Backup</td><td>Consistent snapshot, no secrets, confined downloads.</td></tr>
@@ -611,7 +614,7 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <li>Open the <b>Control Center</b> → <b>START</b>.</li>
 <li><b>Overview:</b> see what is new and what needs you.</li>
 <li><b>Recommended Jobs:</b> open the best matches and read the score breakdown and trust level.</li>
-<li>Paste interesting <b>recruiter posts</b> from LinkedIn in Job Discovery.</li>
+<li>Switch on the <b>capture key</b> in Job Discovery, scroll LinkedIn, and press <b>Ctrl+Alt+J</b> on each hiring post (click "…see more" first). Review the captured posts and add the good ones.</li>
 <li>Click <b>Apply</b>, review documents and answers, then <b>approve</b>. For marketplace jobs, apply yourself in your own browser and mark the application as submitted.</li>
 <li><b>Inbox:</b> check replies; draft and approve responses.</li>
 <li><b>Interview Preparation:</b> practise for upcoming interviews.</li>
@@ -628,13 +631,13 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <tr><td><span class="mono">backend/app/main.py</span></td><td>App start: bind guard, migrations, engine, routes, dashboard serving.</td></tr>
 <tr><td><span class="mono">backend/app/core/</span></td><td>Engine, security middleware, secrets (DPAPI), logs and audit.</td></tr>
 <tr><td><span class="mono">backend/app/agents/</span></td><td>Agent base class, registry and the 19 agents (profile, resume, discovery, company, application, intelligence).</td></tr>
-<tr><td><span class="mono">backend/app/api/</span></td><td>8 routers, 125 endpoints.</td></tr>
+<tr><td><span class="mono">backend/app/api/</span></td><td>8 routers, 133 endpoints.</td></tr>
 <tr><td><span class="mono">backend/app/services/</span></td><td>30 domain modules (matching, research, documents, Gmail, inbox, replies, backup, account guard…).</td></tr>
 <tr><td><span class="mono">backend/app/services/sources/</span></td><td>Job-source plugins and alert parsing.</td></tr>
 <tr><td><span class="mono">backend/app/llm/</span></td><td>Model router with fallback and cooldown.</td></tr>
-<tr><td><span class="mono">backend/app/models/</span></td><td>SQLAlchemy models (24 tables).</td></tr>
+<tr><td><span class="mono">backend/app/models/</span></td><td>SQLAlchemy models (25 tables).</td></tr>
 <tr><td><span class="mono">backend/migrations/</span></td><td>9 Alembic migrations.</td></tr>
-<tr><td><span class="mono">backend/tests/</span></td><td>129 tests.</td></tr>
+<tr><td><span class="mono">backend/tests/</span></td><td>138 tests.</td></tr>
 <tr><td><span class="mono">frontend/src/</span></td><td>React dashboard: 15 pages and shared components.</td></tr>
 <tr><td><span class="mono">launcher/jobhunter_launcher.pyw</span></td><td>Control Center.</td></tr>
 <tr><td><span class="mono">scripts/setup.ps1</span></td><td>One-time setup.</td></tr>
@@ -658,6 +661,6 @@ code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.8p
 <tr><td>CSP</td><td>Content-Security-Policy: a browser rule that lets the dashboard run only its own code.</td></tr>
 <tr><td>Account guard</td><td>The central block that keeps JobHunter's traffic away from job marketplaces.</td></tr>
 </table>
-<p class="small" style="margin-top:18px">JobHunter AI 1.0 · Generated from the project source and documentation, 18 December 2026.</p>
+<p class="small" style="margin-top:18px">JobHunter AI 1.1 · Generated from the project source and documentation, 19 December 2026.</p>
 </section>
 </body></html>

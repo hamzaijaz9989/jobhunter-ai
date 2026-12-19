@@ -45,6 +45,8 @@ async def lifespan(_app: FastAPI):
     companies_api.link_existing()
     applications_api.startup()
     _resort_inbox()
+    from app.services import capture_hotkey
+    capture_hotkey.startup()
     activity("Backend online (engine idle until START)", data={"host": s.host, "port": s.port})
     try:
         yield
@@ -55,11 +57,12 @@ async def lifespan(_app: FastAPI):
         from app.services.browser import browser
 
         browser().shutdown()
+        capture_hotkey.listener.stop()
         activity("Backend offline")
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="JobHunter AI", version="1.0.0", lifespan=lifespan,
+    app = FastAPI(title="JobHunter AI", version="1.1.0", lifespan=lifespan,
                   description="Local-first AI job hunting system. All endpoints are loopback-only.")
     app.add_middleware(SecurityMiddleware)
     app.include_router(system.router)

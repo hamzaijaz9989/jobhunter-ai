@@ -478,6 +478,10 @@ def analyse_post(body: PostText):
 
 @router.post("/recruiter-posts")
 def add_post(body: PostAdd, db: Session = Depends(get_db)):
+    return _add_post(body, db)
+
+
+def _add_post(body: PostAdd, db: Session) -> dict[str, Any]:
     from app.services.recruiter_posts import analyse
     a = analyse(body.text, body.post_url or None)
     if body.recipient and body.recipient.strip().lower() not in a["emails"]:
@@ -490,3 +494,123 @@ def add_post(body: PostAdd, db: Session = Depends(get_db)):
     audit("user", "recruiter_post.add", None, {"title": body.title, "company": body.company,
                                                 "recipient": bool(body.recipient)}, db=db)
     return {"task_id": tid, "engine": engine.state}
+
+
+# ================================================================ screen capture of posts (you press the key)
+class HotkeyIn(BaseModel):
+    enabled: bool
+    key: Literal["J", "K", "Q", "S"] = "J"
+
+
+class CaptureEdit(BaseModel):
+    text: str = Field(min_length=20, max_length=20_000)
+
+
+class CaptureAdd(BaseModel):
+    poster: str | None = Field(default=None, max_length=200)
+    title: str = Field(min_length=2, max_length=300)
+    company: str = Field(min_length=1, max_length=300)
+    location: str | None = Field(default=None, max_length=200)
+    recipient: str | None = Field(default=None, max_length=320)
+    post_url: str | None = Field(default=None, max_length=1000, pattern=r"^(https?://.*)?$")
+    confirm_not_hiring: bool = False
+
+
+@router.get("/captures/status")
+def capture_status():
+    from app.services import capture_hotkey
+    from app.services.screen_capture import ocr_status
+    return {"ocr": ocr_status(), "hotkey": capture_hotkey.listener.status(), "setting": capture_hotkey.load_setting()}
+
+
+@router.put("/captures/hotkey")
+def capture_hotkey_set(body: HotkeyIn):
+    from app.services import capture_hotkey
+    from app.services.screen_capture import ocr_status
+    if body.enabled and not (st := ocr_status())["available"]:
+        raise HTTPException(400, st["error"])
+    value = body.model_dump()
+    capture_hotkey.save_setting(value)
+    capture_hotkey.apply(value)
+    audit("user", "capture.hotkey", None, value)
+    return capture_status()
+
+
+@router.get("/captures")
+def list_captures(status: str = "new", limit: int = 100, db: Session = Depends(get_db)):
+    from app.models import PostCapture
+    from app.services.screen_capture import row_dict
+    q = select(PostCapture).order_by(PostCapture.id.desc()).limit(max(1, min(limit, 500)))
+    if status != "all":
+        q = q.where(PostCapture.status.in_(status.split(",")))
+    return [row_dict(r) for r in db.scalars(q)]
+
+
+@router.post("/captures/image")
+async def capture_image(file: UploadFile = File(...)):
+    """A screenshot you pasted (Win+Shift+S, then Ctrl+V). Read in memory; only the text is stored."""
+    import asyncio
+
+    from app.services.screen_capture import MAX_IMAGE_BYTES, CaptureUnavailable, capture_once, load_image, ocr_status
+    data = await file.read(MAX_IMAGE_BYTES + 1)
+    if len(data) > MAX_IMAGE_BYTES:
+        raise HTTPException(413, "image too large (max 15 MB)")
+    if not (st := ocr_status())["available"]:
+        raise HTTPException(400, st["error"])
+    try:
+        img = load_image(data)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    try:
+        row = await asyncio.to_thread(capture_once, "paste", img)
+    except (ValueError, CaptureUnavailable) as e:
+        raise HTTPException(422, str(e)) from e
+    audit("user", "capture.paste", f"post_capture:{row['id']}", {"outcome": row["outcome"]})
+    return row
+
+
+@router.patch("/captures/{cid}")
+def edit_capture(cid: int, body: CaptureEdit, db: Session = Depends(get_db)):
+    """Correct what OCR read; the post is analysed again."""
+    from app.models import PostCapture
+    from app.services.recruiter_posts import analyse
+    from app.services.screen_capture import norm_hash, row_dict
+    c = db.get(PostCapture, cid) or _404("capture not found")
+    c.text, c.text_hash, c.analysis, c.updated_at = body.text.strip(), norm_hash(body.text), analyse(body.text), utcnow()
+    return row_dict(c)
+
+
+@router.post("/captures/{cid}/add")
+def add_capture(cid: int, body: CaptureAdd, db: Session = Depends(get_db)):
+    """Turn a reviewed capture into a vacancy: exactly the same checks as a pasted recruiter post."""
+    from app.models import PostCapture
+    from app.services.screen_capture import row_dict
+    c = db.get(PostCapture, cid) or _404("capture not found")
+    if c.status == "added":
+        raise HTTPException(409, "this capture was already added as a vacancy")
+    res = _add_post(PostAdd(text=c.text, **body.model_dump()), db)
+    c.status, c.task_id, c.updated_at = "added", res["task_id"], utcnow()
+    return {**res, "capture": row_dict(c)}
+
+
+@router.post("/captures/{cid}/dismiss")
+def dismiss_capture(cid: int, db: Session = Depends(get_db)):
+    from app.models import PostCapture
+    from app.services.screen_capture import row_dict
+    c = db.get(PostCapture, cid) or _404("capture not found")
+    c.status, c.updated_at = "dismissed", utcnow()
+    return row_dict(c)
+
+
+@router.delete("/captures")
+def clear_captures(status: str = "dismissed", db: Session = Depends(get_db)):
+    """Delete captured text you no longer need (dismissed ones by default; 'all' clears everything)."""
+    from sqlalchemy import delete
+
+    from app.models import PostCapture
+    q = delete(PostCapture)
+    if status != "all":
+        q = q.where(PostCapture.status.in_(status.split(",")))
+    n = db.execute(q).rowcount
+    audit("user", "capture.clear", None, {"status": status, "deleted": n}, db=db)
+    return {"deleted": n}

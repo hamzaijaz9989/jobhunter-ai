@@ -108,7 +108,8 @@ LinkedIn and Indeed restrict accounts that use bots, scrapers or browser automat
 | Job sources, company research, redirects | Every web request is checked before it is sent (redirects too); marketplace hosts (LinkedIn, licdn, lnkd.in, all Indeed domains, Glassdoor, XING, StepStone, Wellfound, Rozee, Mustakbil, Bayt and marketplaces you add) are refused. |
 | JobHunter's automated browser window | Refuses to open marketplace pages, and aborts every request to LinkedIn/Indeed from inside employer pages ("Apply with LinkedIn" buttons, Indeed pixels), checked in real Chrome. A sign-in stored in that window is therefore never sent. |
 | Sign-ins, "apply yourself" pages | Opened in your normal browser, which JobHunter cannot see or control. The old "Check sign-in" (which started the automated window) is removed. |
-| Data from marketplaces | Only job-alert e-mails they sent you (read from Gmail, links never opened) and text you paste (recruiter posts). |
+| Data from marketplaces | Only job-alert e-mails they sent you (read from Gmail, links never opened), text you paste (recruiter posts), and screen captures you take with the capture key. |
+| Screen capture (1.1) | Runs outside the browser: one Windows screenshot of the window in front when you press the key, read by the offline Windows OCR engine. No extension, no script in the page, no request to LinkedIn; the screenshot is never saved, only the text. The key is off until you enable it and exists only while the backend runs; it receives one Windows hotkey message, it does not log keystrokes. |
 
 What remains your responsibility: applying on LinkedIn/Indeed yourself at a normal pace, and not installing other
 automation tools on those accounts.

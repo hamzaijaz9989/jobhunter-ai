@@ -483,3 +483,23 @@ class ReplyDraft(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
+
+class PostCapture(Base):
+    """A hiring post read from your screen when you pressed the capture key (or pasted a screenshot).
+
+    Only the OCR text is kept; the screenshot itself is never stored. It becomes a vacancy only when you
+    review it and click "Add as vacancy" (task_id then points to the recruiter-post task).
+    """
+
+    __tablename__ = "post_captures"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    text: Mapped[str] = mapped_column(Text)
+    text_hash: Mapped[str] = mapped_column(String(64), index=True)
+    source: Mapped[str] = mapped_column(String(20))  # hotkey|paste
+    window_title: Mapped[str | None] = mapped_column(String(200))
+    analysis: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(20), default="new", index=True)  # new|added|dismissed
+    parts: Mapped[int] = mapped_column(Integer, default=1)
+    task_id: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)

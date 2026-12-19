@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Copy, MailPlus, Megaphone, Play, Plus, RefreshCw, ShieldCheck, Upload, XCircle } from 'lucide-react'
+import { ClipboardPaste, Copy, Keyboard, MailPlus, Megaphone, Play, Plus, RefreshCw, ScanText, ShieldCheck, Trash2, Upload, XCircle } from 'lucide-react'
 import { api, type TaskRow } from '../api'
 import { usePoll } from '../hooks'
 import { useToast } from '../App'
@@ -15,9 +15,9 @@ type PostAnalysis = {
   emails: string[]; links: string[]; locations: string[]; missing: string[]; warnings: string[]
 }
 
-function RecruiterPost({ onDone }: { onDone: () => void }) {
+function RecruiterPost({ onDone, capture }: { onDone: () => void; capture?: Capture }) {
   const toast = useToast()
-  const [text, setText] = useState('')
+  const [text, setText] = useState(capture?.text ?? '')
   const [url, setUrl] = useState('')
   const [a, setA] = useState<PostAnalysis | null>(null)
   const [f, setF] = useState({ poster: '', title: '', company: '', location: '', recipient: '' })
@@ -31,9 +31,11 @@ function RecruiterPost({ onDone }: { onDone: () => void }) {
              recipient: r.emails.length === 1 ? r.emails[0] : '' })
     } catch (err) { toast.show((err as Error).message, true) }
   }
+  useEffect(() => { if (capture) void read() }, [])  // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="stack" style={{ gap: 8 }}>
-      <div className="muted" style={{ fontSize: 12.5 }}>Copy a hiring post (&quot;We&apos;re hiring&hellip; send your CV to&hellip;&quot;) from LinkedIn or anywhere and paste it here. JobHunter never opens LinkedIn itself and only uses an e-mail address that is written in the post.</div>
+      {capture ? <div className="muted" style={{ fontSize: 12.5 }}>Read from your screen{capture.parts > 1 ? ` (${capture.parts} captures joined)` : ''}. Check the text: OCR can misread a letter, especially in e-mail addresses.</div> :
+      <div className="muted" style={{ fontSize: 12.5 }}>Copy a hiring post (&quot;We&apos;re hiring&hellip; send your CV to&hellip;&quot;) from LinkedIn or anywhere and paste it here. JobHunter never opens LinkedIn itself and only uses an e-mail address that is written in the post.</div>}
       <textarea className="input" rows={6} value={text} onChange={e => { setText(e.target.value); setA(null) }} placeholder="Paste the whole post" />
       <div className="row wrap">
         <input className="input" style={{ flex: 1, minWidth: 220 }} value={url} onChange={e => setUrl(e.target.value)} placeholder="Link to the post (optional)" />
@@ -60,15 +62,108 @@ function RecruiterPost({ onDone }: { onDone: () => void }) {
           {!a.is_hiring && <label className="row" style={{ gap: 6, fontSize: 13 }}><input type="checkbox" checked={notHiring} onChange={e => setNotHiring(e.target.checked)} />It is a vacancy, add it anyway</label>}
           <div><button className="btn btn-primary btn-sm" disabled={f.title.trim().length < 2 || !f.company.trim() || (!a.is_hiring && !notHiring)} onClick={async () => {
             try {
-              const r = await api.post<{ engine: string }>('/api/recruiter-posts', {
-                text, post_url: url || null, poster: f.poster || null, title: f.title, company: f.company,
-                location: f.location || null, recipient: f.recipient || null, confirm_not_hiring: notHiring })
+              const fields = { post_url: url || null, poster: f.poster || null, title: f.title, company: f.company,
+                location: f.location || null, recipient: f.recipient || null, confirm_not_hiring: notHiring }
+              let r: { engine: string }
+              if (capture) {
+                if (text.trim() !== capture.text.trim()) await api.patch(`/api/captures/${capture.id}`, { text })
+                r = await api.post<{ engine: string }>(`/api/captures/${capture.id}/add`, fields)
+              } else r = await api.post<{ engine: string }>('/api/recruiter-posts', { text, ...fields })
               toast.show(r.engine === 'running' ? 'Adding the vacancy and researching the company' : 'Queued - press Start and it is added')
               onDone()
             } catch (err) { toast.show((err as Error).message, true) }
           }}>Add as vacancy</button></div>
         </div>
       )}
+      {toast.el}
+    </div>
+  )
+}
+
+type Capture = { id: number; text: string; source: string; analysis: PostAnalysis | null; status: string; parts: number; created_at: string; updated_at: string }
+type CaptureStatus = { ocr: { available: boolean; error?: string; languages?: string[] }
+  hotkey: { active: boolean; combo: string; error: string | null; captures_this_session: number; last: { ok: boolean; error?: string } | null }
+  setting: { enabled: boolean; key: string } }
+
+function CapturePanel({ onDone }: { onDone: () => void }) {
+  const toast = useToast()
+  const st = usePoll(() => api.get<CaptureStatus>('/api/captures/status'), 3000)
+  const caps = usePoll(() => api.get<Capture[]>('/api/captures?status=new'), 3000)
+  const [open, setOpen] = useState<number | null>(null)
+  const [busy, setBusy] = useState(false)
+  const s = st.data
+  const toggle = async (enabled: boolean, key = s?.setting.key ?? 'J') => {
+    try { await api.put('/api/captures/hotkey', { enabled, key }); st.reload() } catch (e) { toast.show((e as Error).message, true) }
+  }
+  const sendImage = async (blob: Blob) => {
+    const fd = new FormData(); fd.append('file', blob, 'screenshot.png'); setBusy(true)
+    try {
+      const r = await api.upload<Capture & { outcome: string }>('/api/captures/image', fd)
+      toast.show(r.outcome === 'duplicate' ? 'Already captured' : r.outcome === 'merged' ? 'Joined with the previous capture' : 'Post read from the screenshot')
+      caps.reload()
+    } catch (e) { toast.show((e as Error).message, true) } finally { setBusy(false) }
+  }
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const el = e.target as HTMLElement | null
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      const item = Array.from(e.clipboardData?.items ?? []).find(i => i.type.startsWith('image/'))
+      const blob = item?.getAsFile()
+      if (blob) { e.preventDefault(); void sendImage(blob) }
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [])  // eslint-disable-line react-hooks/exhaustive-deps
+  const list = caps.data ?? []
+  return (
+    <div className="card">
+      <div className="card-head"><h3><ScanText size={15} style={{ verticalAlign: -2 }} /> Capture hiring posts from your screen</h3>
+        {list.length > 0 && <span className="pill brand">{list.length} to review</span>}</div>
+      <div className="card-pad stack" style={{ gap: 10 }}>
+        <div className="muted" style={{ fontSize: 12.5 }}>Scroll LinkedIn (or any site) yourself. When a hiring post is on screen, click its &quot;…see more&quot; and press <b>{s?.hotkey.combo ?? 'Ctrl+Alt+J'}</b>. JobHunter takes one screenshot of the window in front, reads the text with Windows&apos; built-in OCR on this laptop and keeps only the text. Nothing is sent to LinkedIn or anywhere else, so your account sees a person scrolling. A tall post? Press again after scrolling: the two captures are joined.</div>
+        {s && !s.ocr.available && <div className="banner warn">{s.ocr.error}</div>}
+        {s?.hotkey.error && <div className="banner warn">{s.hotkey.error}</div>}
+        {s?.hotkey.last && !s.hotkey.last.ok && <div className="banner warn">Last capture: {s.hotkey.last.error}</div>}
+        <div className="row wrap" style={{ gap: 8 }}>
+          <label className="row" style={{ gap: 6, fontSize: 13 }}>
+            <input type="checkbox" disabled={!s?.ocr.available} checked={!!s?.setting.enabled} onChange={e => toggle(e.target.checked)} />
+            <Keyboard size={14} /> Capture key
+          </label>
+          <select className="input" style={{ width: 130 }} value={s?.setting.key ?? 'J'} disabled={!s?.ocr.available} onChange={e => toggle(!!s?.setting.enabled, e.target.value)}>
+            {['J', 'K', 'Q', 'S'].map(k => <option key={k} value={k}>Ctrl+Alt+{k}</option>)}
+          </select>
+          {s?.setting.enabled && <span className={`pill ${s.hotkey.active ? 'ok' : 'warn'}`}><span className="dot" />{s.hotkey.active ? `listening · ${s.hotkey.captures_this_session} this session` : 'not active'}</span>}
+          <div style={{ flex: 1 }} />
+          <span className="faint" style={{ fontSize: 12 }}><ClipboardPaste size={12} style={{ verticalAlign: -2 }} /> Or take a screenshot (Win+Shift+S) and press Ctrl+V on this page{busy ? ' · reading…' : ''}</span>
+        </div>
+        {list.length > 0 && (
+          <div className="stack" style={{ gap: 6 }}>
+            {list.map(c => {
+              const a = c.analysis
+              return (
+                <div key={c.id} className="card" style={{ boxShadow: 'none' }}>
+                  <div className="card-pad stack" style={{ gap: 6 }}>
+                    <div className="row wrap" style={{ gap: 6 }}>
+                      <b style={{ fontSize: 13.5 }}>{a?.titles[0] ?? 'No job title found'}</b>
+                      {a?.companies[0] && <span className="muted" style={{ fontSize: 13 }}>· {a.companies[0].name}</span>}
+                      {a?.locations.length ? <span className="muted" style={{ fontSize: 13 }}>· {a.locations.join(', ')}</span> : null}
+                      <span className={`pill ${a?.is_hiring ? 'ok' : 'warn'}`}>{a?.is_hiring ? 'hiring post' : 'no hiring wording'}</span>
+                      {a?.emails.length ? <span className="pill brand">{a.emails[0]}</span> : <span className="pill">no e-mail</span>}
+                      {a?.warnings.length ? <span className="pill warn">{a.warnings.length} warning{a.warnings.length > 1 ? 's' : ''}</span> : null}
+                      <div style={{ flex: 1 }} />
+                      <button className="btn btn-sm" onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? 'Close' : 'Review'}</button>
+                      <button className="btn btn-sm" title="Not relevant" onClick={async () => { await api.post(`/api/captures/${c.id}/dismiss`); caps.reload() }}><XCircle size={13} /></button>
+                    </div>
+                    {open !== c.id && <div className="faint" style={{ fontSize: 12, whiteSpace: 'pre-line', maxHeight: 54, overflow: 'hidden' }}>{c.text.slice(0, 300)}</div>}
+                    {open === c.id && <RecruiterPost key={c.id} capture={c} onDone={() => { setOpen(null); caps.reload(); setTimeout(() => onDone(), 2500) }} />}
+                  </div>
+                </div>
+              )
+            })}
+            <div><button className="btn btn-sm" onClick={async () => { const r = await api.del<{ deleted: number }>('/api/captures?status=new,dismissed'); toast.show(`${r.deleted} capture(s) cleared`); caps.reload() }}><Trash2 size={13} />Clear the list</button></div>
+          </div>
+        )}
+      </div>
       {toast.el}
     </div>
   )
@@ -171,6 +266,7 @@ export default function Discovery() {
       {runs.some(r => r.status !== 'ok') && (
         <div className="banner warn" style={{ display: 'block' }}>Last discovery: {runs.filter(r => r.status !== 'ok').map(r => <div key={r.source}><XCircle size={12} /> <b>{r.source}</b>: {r.status} — {r.error}</div>)}</div>
       )}
+      <CapturePanel onDone={() => { page.reload(); sum.reload() }} />
       <ImportPanel onDone={id => { page.reload(); sum.reload(); if (id) setSel(id) }} />
       <div className="row wrap" style={{ gap: 8 }}>
         <input className="input" style={{ width: 240 }} placeholder="Search title, company, location" value={q} onChange={e => setQ(e.target.value)} />
